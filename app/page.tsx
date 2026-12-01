@@ -27,7 +27,7 @@ function Icon({type}:{type:string}) {
 
 function MarketGraphic(){
   return <div className="marketGraphic" aria-label="Illustration of AI market intelligence dashboard">
-    <div className="graphTop"><span>MARKET INTELLIGENCE</span><b>LIVE / SIMULATION</b></div>
+    <div className="graphTop"><span>MARKET INSIGHT · VISUAL PREVIEW</span><b>ILLUSTRATIVE · NOT LIVE</b></div>
     <div className="chartWrap">
       <div className="chartAxis"><span>1,950</span><span>1,900</span><span>1,850</span><span>1,800</span></div>
       <svg viewBox="0 0 600 260" preserveAspectRatio="none" className="chartSvg">
@@ -69,7 +69,7 @@ export default function Home(){
       <div className="heroCopy">
         <div className="eyebrow"><i/> BUILT IN AFRICA · READY FOR THE WORLD</div>
         <h1>See the market.<br/><em>Understand the risk.</em><br/>Make better decisions.</h1>
-        <p className="heroLead">NexTradeFinX brings AI market intelligence, financial education, paper trading and risk discipline into one beautifully simple workspace.</p>
+        <p className="heroLead">An Africa-built financial intelligence experience combining AI-assisted learning, market research, paper trading and risk awareness in one polished workspace.</p>
         <div className="heroActions"><a className="primaryCta" href="#try">Enter NexTradeFinX →</a><a className="secondaryCta" href="#platform">Explore what we offer</a></div>
         <div className="trustStrip"><span>AI-powered intelligence</span><span>Paper trading</span><span>Multilingual</span><span>Risk-first</span></div>
       </div>
@@ -79,9 +79,9 @@ export default function Home(){
     <section className="statement"><p>One platform. One decision workspace. <strong>From first lesson to professional market intelligence.</strong></p></section>
 
     <section id="platform" className="sectionBlock">
-      <div className="sectionIntro"><div><small>THE PLATFORM</small><h2>Everything the client needs to understand the opportunity.</h2></div><p>We are not asking a client to stitch together five different apps. NexTradeFinX brings the learning, analysis, practice and risk workflow together.</p></div>
+      <div className="sectionIntro"><div><small>THE PLATFORM</small><h2>Everything the client needs to understand the opportunity.</h2></div><p>A single, coherent workspace for market education, research, simulated decision-making and risk discipline—designed to scale across regions, languages and asset classes.</p></div>
       <div className="featureGrid">
-        {[["ai","NexAI Market Intelligence","Ask questions in plain language. Explore market drivers, companies, sectors, currencies and trading concepts."],["chart","Market Analytics","Charts, trends, support and resistance, technical context and structured market views."],["shield","NexRisk","Position sizing, concentration, drawdown awareness and a pre-trade risk gate for simulation."],["book","NexLearn Academy","Bite-sized lessons covering markets, technical analysis, fundamentals, psychology and safety."],["globe","Global Market Architecture","JSE first-class, with a roadmap across US, UK, European and Asian exchanges."],["clock","Paper Trading Lab","Practise decisions with virtual capital, track outcomes and build a repeatable process." ]].map(([icon,title,desc])=><article className="featureCard" key={title}><div className="featureIcon"><Icon type={icon}/></div><h3>{title}</h3><p>{desc}</p><span className="learnMore">Explore →</span></article>)}
+        {[["ai","NexAI Market Intelligence","Ask questions in plain language. Explore market drivers, companies, sectors, currencies and trading concepts."],["chart","Market Analytics","Charts, trends, support and resistance, technical context and structured market views."],["shield","NexRisk","Position sizing, concentration, drawdown awareness and a pre-trade risk gate for simulation."],["book","NexLearn Academy","Bite-sized lessons covering markets, technical analysis, fundamentals, psychology and safety."],["globe","Global Markets","A global market map spanning South Africa, the Americas, Europe and Asia, with connection status clearly disclosed."],["clock","Paper Trading Lab","Practise decisions with virtual capital, track outcomes and build a repeatable process." ]].map(([icon,title,desc])=><article className="featureCard" key={title}><div className="featureIcon"><Icon type={icon}/></div><h3>{title}</h3><p>{desc}</p><span className="learnMore">Explore →</span></article>)}
       </div>
     </section>
 
@@ -91,21 +91,21 @@ export default function Home(){
     </section>
 
     <section id="markets" className="sectionBlock marketsSection">
-      <div className="sectionIntro"><div><small>GLOBAL MARKET MAP</small><h2>Start in Africa. Think globally.</h2></div><p>Designed to give clients a clear view of where market intelligence can take them, with transparent simulation status.</p></div>
-      <div className="marketGrid">{markets.map(([name,region,n])=><article key={name}><span>0{n}</span><h3>{name}</h3><p>{region}</p><b>SIMULATION READY</b></article>)}</div>
+      <div className="sectionIntro"><div><small>GLOBAL MARKET MAP</small><h2>Rooted in Africa. Connected to global markets.</h2></div><p>A global outlook from the JSE to major financial centres. These regions are shown as platform coverage destinations—not as confirmation of live exchange connectivity.</p></div>
+      <div className="marketGrid">{markets.map(([name,region,n])=><article key={name}><span>0{n}</span><h3>{name}</h3><p>{region}</p><b>COVERAGE ROADMAP</b></article>)}</div>
     </section>
 
     <section id="academy" className="academyBanner"><div><small>NEXLEARN ACADEMY</small><h2>Build skill before you put capital at risk.</h2><p>From market basics to technical analysis, fundamentals, psychology and risk discipline.</p></div><a href="/academy/seasoned-campaigners">Explore the Academy →</a></section>
 
     <section id="try" className="practiceSection">
       <div className="sectionIntro"><div><small>TRY THE EXPERIENCE</small><h2>Practice a decision — not a deposit.</h2></div><p>Clients can experience the workflow before any regulated real-money execution is considered.</p></div>
-      <div className="practiceGrid"><div className="portfolioCard"><small>PAPER PORTFOLIO</small><strong>R{equity.toLocaleString()}</strong><span>Virtual capital · no real order</span><div className="portfolioActions"><button onClick={()=>{if(cash>=1000){setCash(v=>v-1000);setUnits(v=>v+10)}}}>Paper Buy R1,000</button><button onClick={()=>{if(units>=10){setCash(v=>v+1000);setUnits(v=>v-10)}}}>Paper Sell R1,000</button></div><div className="paperNote">Simulation only. No order leaves NexTradeFinX.</div></div><div className="workflowCard"><div><span>01</span><b>Learn</b><p>Understand the instrument and the market.</p></div><div><span>02</span><b>Ask</b><p>Use NexAI to interrogate the decision.</p></div><div><span>03</span><b>Risk-check</b><p>Size the idea and define invalidation.</p></div><div><span>04</span><b>Practise</b><p>Record the outcome and improve the process.</p></div></div></div>
+      <div className="practiceGrid"><div className="portfolioCard"><small>PAPER PORTFOLIO</small><strong>R{equity.toLocaleString()}</strong><span>Virtual capital · no real order</span><div className="portfolioActions"><button onClick={()=>{if(cash>=1000){setCash(v=>v-1000);setUnits(v=>v+10)}}}>Paper Buy R1,000</button><button onClick={()=>{if(units>=10){setCash(v=>v+1000);setUnits(v=>v-10)}}}>Paper Sell R1,000</button></div><div className="paperNote">Virtual funds only. No order is sent to a broker or exchange.</div></div><div className="workflowCard"><div><span>01</span><b>Learn</b><p>Understand the instrument and the market.</p></div><div><span>02</span><b>Ask</b><p>Use NexAI to interrogate the decision.</p></div><div><span>03</span><b>Risk-check</b><p>Size the idea and define invalidation.</p></div><div><span>04</span><b>Practise</b><p>Record the outcome and improve the process.</p></div></div></div>
     </section>
 
     <section id="security" className="securitySection"><div className="securityIcon"><Icon type="shield"/></div><div><small>SECURITY · GOVERNANCE · TRANSPARENCY</small><h2>Trust is part of the product.</h2><p>Live execution remains gated behind jurisdiction, KYC/AML, licensed partner, market-data, risk and certification requirements. Simulation data is clearly labelled. Clients always know what is live, simulated or unavailable.</p></div><div className="securityPills"><span>Risk-first architecture</span><span>Transparent labelling</span><span>Broker-ready adapters</span><span>Audit-conscious design</span></div></section>
 
     <section className="finalCta"><div className="finalOrb"><Icon type="globe"/></div><small>THE NEXTRADEFINX PROMISE</small><h2>Make the market easier to understand.</h2><p>Learn. Ask. Analyse. Practise. Risk-check. Decide.</p><a className="primaryCta" href="#top">Enter NexTradeFinX →</a></section>
 
-    <footer><div><strong>NEXTRADEFINX</strong><span>AI TRADING INTELLIGENCE</span></div><p>Built in Africa for the world.</p><div className="footerLinks"><a href="#platform">Platform</a><a href="#intelligence">NexAI</a><a href="#academy">Academy</a><a href="#security">Security</a></div><small>Educational and informational platform. Trading and investment involve risk. Real-money execution is subject to applicable law, licensing and approved partner controls.</small></footer>
+    <footer><div><strong>NEXTRADEFINX</strong><span>AI TRADING INTELLIGENCE</span></div><p>Built in Africa for the world.</p><div className="footerLinks"><a href="#platform">Platform</a><a href="#intelligence">NexAI</a><a href="#academy">Academy</a><a href="#security">Security</a></div><small>Built in Africa for a global audience. Educational and informational platform. Trading and investment involve risk. Real-money execution remains disabled until all applicable licensing, partner and control requirements are verified.</small></footer>
   </main>
 }
