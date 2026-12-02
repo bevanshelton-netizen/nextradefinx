@@ -35,7 +35,9 @@ export function simulatePaperIntent(
   if (reasons.length) return { status: "rejected", reasons, ledger, mode: "SIMULATION_ONLY" };
 
   const fillPrice = intent.side === "buy" ? quote.ask : quote.bid;
-  const decision = evaluatePaperIntent(intent, ledger.portfolio, policy);
+  // Risk is evaluated against the simulated executable side, not a possibly optimistic reference price.
+  const executableIntent = { ...intent, referencePrice: fillPrice };
+  const decision = evaluatePaperIntent(executableIntent, ledger.portfolio, policy);
   if (!decision.accepted) return { status: "rejected", reasons: decision.reasons, ledger, mode: "SIMULATION_ONLY" };
 
   try {
