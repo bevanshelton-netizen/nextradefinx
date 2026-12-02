@@ -1,5 +1,6 @@
 import Link from "next/link";
 import TradingViewWidget from "@/components/TradingViewWidget";
+import GlobalSessionBoard from "./session-board";
 
 const ticker = {
   symbols: [
@@ -90,6 +91,8 @@ export default function LiveMarketsPage() {
           <span><i className="dot delayed"/>Delayed where exchange rules require</span>
         </div>
       </section>
+
+      <GlobalSessionBoard />
 
       <section className="tickerShell">
         <TradingViewWidget scriptName="ticker-tape" config={ticker} minHeight={78} />
