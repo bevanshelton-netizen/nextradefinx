@@ -1,4 +1,4 @@
-import { nextSignal, type BotConfig, type Candle, DEFAULT_CONFIG } from './nexai-night-trader';
+import { nextSignal, type BotConfig, type Candle, type Signal, DEFAULT_CONFIG } from './nexai-night-trader';
 
 export interface ValidationTrade {
   side: 'LONG' | 'SHORT';
@@ -38,18 +38,23 @@ export interface ValidationResult {
   metrics: ValidationMetrics;
 }
 
+type OpenValidationPosition = Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'> & Pick<Signal, 'stop' | 'target'>;
+
 function closeTrade(
-  trade: Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'>,
+  trade: OpenValidationPosition,
   exit: number,
   reason: ValidationTrade['reason'],
   closedAt: string,
 ): ValidationTrade {
   const direction = trade.side === 'LONG' ? 1 : -1;
   return {
-    ...trade,
+    side: trade.side,
+    entry: trade.entry,
     exit,
+    units: trade.units,
     pnl: (exit - trade.entry) * trade.units * direction,
     reason,
+    openedAt: trade.openedAt,
     closedAt,
   };
 }
@@ -77,7 +82,7 @@ export function validateStrategy(
   let dailyStartEquity = startingEquity;
   let dailyKillSwitchActive = false;
   let dailyKillSwitchEverTriggered = false;
-  let position: Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'> | null = null;
+  let position: OpenValidationPosition | null = null;
   const trades: ValidationTrade[] = [];
   let currentDay = new Date(candles[0].time * 1000).toISOString().slice(0, 10);
 
