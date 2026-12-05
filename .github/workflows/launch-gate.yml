@@ -50,12 +50,12 @@ jobs:
           }
           EOF
       - name: Package owned release
-        run: tar -czf nextradefinx-owned-release.tar.gz --exclude=.git --exclude=node_modules --exclude=.next .
+        run: tar -czf "$RUNNER_TEMP/nextradefinx-owned-release.tar.gz" --exclude=.git --exclude=node_modules --exclude=.next .
       - name: Upload owned release
         uses: actions/upload-artifact@v4
         with:
           name: nextradefinx-owned-release-${{ github.sha }}
           path: |
-            nextradefinx-owned-release.tar.gz
+            ${{ runner.temp }}/nextradefinx-owned-release.tar.gz
             release/izakhono-release.json
           retention-days: 30
