@@ -44,7 +44,7 @@ export interface ValidationResult {
 }
 
 function closeTrade(
-  trade: Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'>,
+  trade: OpenValidationPosition,
   exit: number,
   reason: ValidationTrade['reason'],
   closedAt: string,
