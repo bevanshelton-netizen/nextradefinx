@@ -11,6 +11,11 @@ export interface ValidationTrade {
   closedAt: string;
 }
 
+type OpenValidationPosition = Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'> & {
+  stop: number;
+  target: number;
+};
+
 export interface ValidationMetrics {
   startingEquity: number;
   endingEquity: number;
@@ -77,7 +82,7 @@ export function validateStrategy(
   let dailyStartEquity = startingEquity;
   let dailyKillSwitchActive = false;
   let dailyKillSwitchEverTriggered = false;
-  let position: Omit<ValidationTrade, 'exit' | 'pnl' | 'reason' | 'closedAt'> | null = null;
+  let position: OpenValidationPosition | null = null;
   const trades: ValidationTrade[] = [];
   let currentDay = new Date(candles[0].time * 1000).toISOString().slice(0, 10);
 
