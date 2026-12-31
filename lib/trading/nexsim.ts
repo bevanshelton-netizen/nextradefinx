@@ -3,6 +3,9 @@ export type SimSide = 'LONG' | 'SHORT';
 export interface SimPosition {
   id: string;
   side: SimSide;
+  instrument: string;
+  thesis: string;
+  selfAssessedConfidence: number | null;
   entry: number;
   stop: number;
   target: number;
@@ -13,10 +16,18 @@ export interface SimPosition {
 export interface SimTrade {
   id: string;
   side: SimSide;
+  instrument: string;
+  thesis: string;
+  selfAssessedConfidence: number | null;
   entry: number;
   exit: number;
+  stop: number | null;
+  target: number | null;
   units: number;
   pnl: number;
+  maxAdverseExcursion: number | null;
+  maxFavourableExcursion: number | null;
+  drawdownImpactPct: number;
   reason: 'TARGET' | 'STOP' | 'MANUAL';
   openedAt: string;
   closedAt: string;
@@ -65,8 +76,32 @@ export function openSimPosition(
     throw new Error('Position prices and units must be finite numbers.');
   }
   if (position.units <= 0) throw new Error('Position size must be positive.');
+  if (typeof position.instrument !== 'string' || !position.instrument.trim() || position.instrument.trim().length > 32) {
+    throw new Error('Enter a valid instrument symbol of up to 32 characters.');
+  }
+  if (typeof position.thesis !== 'string' || position.thesis.trim().length > 500) {
+    throw new Error('Trade thesis must be 500 characters or fewer.');
+  }
+  if (position.selfAssessedConfidence !== null &&
+      (!Number.isFinite(position.selfAssessedConfidence) || position.selfAssessedConfidence < 0 || position.selfAssessedConfidence > 1)) {
+    throw new Error('Self-assessed confidence must be null or a value between 0 and 1.');
+  }
   if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
     throw new Error('Prices must be positive.');
+  }
+  if (!Number.isFinite(account.equity) || account.equity <= 0 ||
+      !Number.isFinite(account.dailyStartEquity) || account.dailyStartEquity <= 0 ||
+      !Number.isFinite(account.dailyPnl)) {
+    throw new Error('Simulation account risk state is invalid.');
+  }
+  const plannedRisk = Math.abs(position.entry - position.stop) * position.units;
+  const maxTradeRisk = account.equity * 0.0025;
+  const remainingDailyLossBudget = Math.max(0, account.dailyStartEquity * 0.02 + account.dailyPnl);
+  if (plannedRisk > maxTradeRisk) {
+    throw new Error('Planned stop risk exceeds the 0.25% per-trade simulation limit.');
+  }
+  if (isDailyKillSwitchTriggered(account, 2) || plannedRisk > remainingDailyLossBudget) {
+    throw new Error('Daily loss limit or remaining daily risk budget prevents a new simulation position.');
   }
   if (position.side === 'LONG' && !(position.stop < position.entry && position.target > position.entry)) {
     throw new Error('A long position requires stop < entry < target.');
@@ -99,19 +134,30 @@ export function closeSimPosition(
 
   account.equity += pnl;
   account.dailyPnl = account.equity - account.dailyStartEquity;
-  account.trades.push({
+  const previousMaxDrawdownPct = account.maxDrawdownPct;
+  const trade: SimTrade = {
     id: position.id,
     side: position.side,
+    instrument: position.instrument,
+    thesis: position.thesis,
+    selfAssessedConfidence: position.selfAssessedConfidence,
     entry: position.entry,
     exit,
+    stop: position.stop,
+    target: position.target,
     units: position.units,
     pnl,
+    maxAdverseExcursion: null,
+    maxFavourableExcursion: null,
+    drawdownImpactPct: 0,
     reason,
     openedAt: position.openedAt,
     closedAt: now.toISOString(),
-  });
+  };
+  account.trades.push(trade);
   account.openPosition = null;
   updateDrawdown(account);
+  trade.drawdownImpactPct = account.maxDrawdownPct - previousMaxDrawdownPct;
   return account;
 }
 
@@ -122,7 +168,9 @@ export function resetSimDay(account: SimAccount) {
 }
 
 export function isDailyKillSwitchTriggered(account: SimAccount, maxDailyLossPct = 2): boolean {
-  if (!Number.isFinite(maxDailyLossPct) || maxDailyLossPct <= 0 || account.dailyStartEquity <= 0) return true;
+  if (!Number.isFinite(maxDailyLossPct) || maxDailyLossPct <= 0 ||
+      !Number.isFinite(account.dailyStartEquity) || account.dailyStartEquity <= 0 ||
+      !Number.isFinite(account.equity) || account.equity < 0) return true;
   const lossPct = ((account.dailyStartEquity - account.equity) / account.dailyStartEquity) * 100;
-  return lossPct >= maxDailyLossPct;
+  return !Number.isFinite(lossPct) || lossPct >= maxDailyLossPct;
 }

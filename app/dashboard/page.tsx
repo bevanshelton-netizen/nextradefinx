@@ -9,13 +9,14 @@ import {
   resetSimDay,
   type SimAccount,
   type SimSide,
+  type SimTrade,
 } from "@/lib/trading/nexsim";
 
 const lessons = [
-  ["01", "Market Foundations", "Understand instruments, exchanges and orders", "COMPLETE"],
-  ["02", "Reading the Market", "Trend, structure, support and resistance", "IN PROGRESS"],
-  ["03", "Risk Management", "Position sizing, stops and drawdown", "LOCKED"],
-  ["04", "Trading Psychology", "Discipline, patience and process", "LOCKED"],
+  ["01", "Market Foundations", "Understand instruments, exchanges and orders", "AVAILABLE", "/academy/market-foundations"],
+  ["02", "Risk Management", "Position sizing, stops and drawdown", "AVAILABLE", "/academy/risk-management"],
+  ["03", "Trading Psychology", "Discipline, patience and process", "AVAILABLE", "/academy/trading-psychology"],
+  ["04", "Seasoned Campaigners", "Study thesis, entry, risk, invalidation, exit and review", "AVAILABLE", "/academy/seasoned-campaigners"],
 ];
 
 const money = (value: number) =>
@@ -25,12 +26,17 @@ export default function Dashboard() {
   const [tab, setTab] = useState("Overview");
   const [account, setAccount] = useState<SimAccount>(() => createSimAccount(100000));
   const [storageReady, setStorageReady] = useState(false);
+  const [journalDay, setJournalDay] = useState("");
+  const [today, setToday] = useState("");
   const [coachOpen, setCoachOpen] = useState(false);
   const [side, setSide] = useState<SimSide>("LONG");
   const [entry, setEntry] = useState("1800");
   const [stop, setStop] = useState("1785");
   const [target, setTarget] = useState("1830");
   const [units, setUnits] = useState("1");
+  const [instrument, setInstrument] = useState("JSE:TOP40");
+  const [thesis, setThesis] = useState("");
+  const [confidencePercent, setConfidencePercent] = useState("");
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
 
@@ -69,13 +75,37 @@ export default function Dashboard() {
         const storedAccount = "account" in parsed ? parsed.account : parsed;
         const storedDay = "account" in parsed ? parsed.day : undefined;
         if (isValidAccount(storedAccount)) {
+          const normalizedAccount: SimAccount = {
+            ...storedAccount,
+            openPosition: storedAccount.openPosition ? {
+              ...storedAccount.openPosition,
+              instrument: typeof storedAccount.openPosition.instrument === "string" ? storedAccount.openPosition.instrument : "UNSPECIFIED",
+              thesis: typeof storedAccount.openPosition.thesis === "string" ? storedAccount.openPosition.thesis : "",
+              selfAssessedConfidence: (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).selfAssessedConfidence ?? (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).modelConfidence ?? null,
+            } : null,
+            trades: storedAccount.trades.map(trade => ({
+              ...trade,
+              instrument: typeof trade.instrument === "string" ? trade.instrument : "UNSPECIFIED",
+              thesis: typeof trade.thesis === "string" ? trade.thesis : "",
+              selfAssessedConfidence: (trade as SimTrade & { modelConfidence?: number }).selfAssessedConfidence ?? (trade as SimTrade & { modelConfidence?: number }).modelConfidence ?? null,
+              stop: typeof trade.stop === "number" ? trade.stop : null,
+              target: typeof trade.target === "number" ? trade.target : null,
+              maxAdverseExcursion: typeof trade.maxAdverseExcursion === "number" ? trade.maxAdverseExcursion : null,
+              maxFavourableExcursion: typeof trade.maxFavourableExcursion === "number" ? trade.maxFavourableExcursion : null,
+              drawdownImpactPct: typeof trade.drawdownImpactPct === "number" ? trade.drawdownImpactPct : 0,
+            })),
+          };
           setAccount(storedDay && storedDay !== localDayKey()
-            ? resetSimDay(storedAccount)
-            : storedAccount);
+            ? resetSimDay(normalizedAccount)
+            : normalizedAccount);
         }
+        setJournalDay(storedDay || localDayKey());
+      } else {
+        setJournalDay(localDayKey());
       }
     } catch {
       setTradeMessage("Saved practice data could not be read. A fresh local simulation has been started.");
+      setJournalDay(localDayKey());
     } finally {
       setStorageReady(true);
     }
@@ -83,24 +113,40 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!storageReady) return;
+    setToday(localDayKey());
+    const interval = window.setInterval(() => setToday(localDayKey()), 60_000);
+    return () => window.clearInterval(interval);
+  }, [storageReady]);
+
+  useEffect(() => {
+    if (!storageReady || !today) return;
+    if (journalDay && journalDay !== today) {
+      setAccount(previous => resetSimDay({ ...previous, trades: [...previous.trades] }));
+      setTradeMessage("A new local calendar day has started. The NexSim daily loss baseline has been reset.");
+    }
+    if (journalDay !== today) setJournalDay(today);
+  }, [today, journalDay, storageReady]);
+
+  useEffect(() => {
+    if (!storageReady || !journalDay) return;
     try {
       window.localStorage.setItem("nextradefinx:nexsim:v1", JSON.stringify({
         version: 1,
-        day: localDayKey(),
+        day: journalDay,
         account,
       }));
     } catch {
       setTradeMessage("This browser could not save the simulation locally. Your current session remains available until it is closed.");
     }
-  }, [account, storageReady]);
+  }, [account, storageReady, journalDay]);
 
-  const score = 78;
-  const progress = 62;
+  const score: number | null = null;
+  const progress = 0;
   const drawdown = account.maxDrawdownPct;
   const trades = account.trades.length;
   const killSwitch = isDailyKillSwitchTriggered(account, 2);
   const nextGate = useMemo(
-    () => score >= 85 && trades >= 50 && drawdown <= 10 ? "FUNDING REVIEW" : "BUILD MORE EVIDENCE",
+    () => score === null ? "ASSESSMENT NOT ACTIVE" : score >= 85 && trades >= 50 && drawdown <= 10 ? "FUNDING REVIEW" : "BUILD MORE EVIDENCE",
     [score, trades, drawdown],
   );
 
@@ -109,6 +155,13 @@ export default function Dashboard() {
     const s = Number(stop);
     const t = Number(target);
     const quantity = Number(units);
+    const symbol = instrument.trim().toUpperCase();
+    const confidence = confidencePercent.trim() ? Number(confidencePercent) / 100 : null;
+    if (!symbol || symbol.length > 32 || thesis.trim().length > 500 ||
+        (confidence !== null && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1))) {
+      setTradeMessage("Enter a valid instrument, a thesis of 500 characters or fewer, and optional confidence from 0 to 100.");
+      return;
+    }
     if (![e, s, t, quantity].every(Number.isFinite) || e <= 0 || s <= 0 || t <= 0 || quantity <= 0) {
       setTradeMessage("Enter positive, valid prices and a positive unit size.");
       return;
@@ -138,7 +191,8 @@ export default function Dashboard() {
     }
     try {
       setAccount(previous => openSimPosition({ ...previous, trades: [...previous.trades] }, {
-        side, entry: e, stop: s, target: t, units: quantity,
+        side, instrument: symbol, thesis: thesis.trim(), selfAssessedConfidence: confidence,
+        entry: e, stop: s, target: t, units: quantity,
       }));
       setExitPrice(String(e));
       setTradeMessage("Virtual position opened. No broker order was sent.");
@@ -175,35 +229,36 @@ export default function Dashboard() {
     <main className="traderDash">
       <header className="dashTop">
         <a href="/" className="dashBrand"><span>N</span><div><strong>NEXTRADE<span>FINX</span></strong><small>TRADER WORKSPACE</small></div></a>
-        <nav>{["Overview", "Learn", "Simulate", "Coach", "Score"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        <nav>{["Overview", "Learn", "Simulate", "Coach", "Score"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); document.getElementById(item.toLowerCase())?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{item}</button>)}</nav>
+        <a href="/predictions" className="predictionLink">Prediction Ledger</a>
         <div className="status"><i/> SIMULATION ONLY</div>
       </header>
 
-      <section className="dashHero">
+      <section id="overview" className="dashHero">
         <div>
           <small>TRADER DEVELOPMENT · {tab.toUpperCase()}</small>
           <h1>Build skill.<br/><em>Prove discipline.</em></h1>
           <p>Your trading journey is measured by decisions, risk control and consistency — not one lucky trade.</p>
         </div>
-        <div className="stageCard"><span>CURRENT STAGE</span><strong>PROVE</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>{progress}% journey progress</small></div>
+        <div className="stageCard"><span>CURRENT STAGE</span><strong>LEARN</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>Progress tracking not active</small></div>
       </section>
 
       <section className="dashStats">
         <article><span>VIRTUAL EQUITY</span><strong>{money(account.equity)}</strong><b>{account.equity >= account.startingEquity ? "+" : ""}{money(account.equity - account.startingEquity)}</b></article>
-        <article><span>NEXSCORE</span><strong>{score}<small>/100</small></strong><b>DEVELOPING →</b></article>
+        <article><span>NEXSCORE</span><strong>{score ?? "—"}<small>/100</small></strong><b>NOT ASSESSED</b></article>
         <article><span>MAX DRAWDOWN</span><strong>{drawdown.toFixed(2)}%</strong><b>{drawdown <= 10 ? "WITHIN LIMIT" : "REVIEW REQUIRED"}</b></article>
         <article><span>TRADES LOGGED</span><strong>{trades}</strong><b>{Math.max(0, 50 - trades)} TO FUNDING REVIEW</b></article>
       </section>
 
       <section className="dashGrid">
-        <div className="dashPanel learningPanel">
-          <div className="panelHead"><div><small>NEXLEARN</small><h2>Learning path</h2></div><span>{progress}% COMPLETE</span></div>
-          <div className="lessonList">{lessons.map(([n,title,desc,state]) => <button key={n} className={state === "IN PROGRESS" ? "current" : ""} onClick={() => setTab("Learn")}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></button>)}</div>
+        <div id="learn" className="dashPanel learningPanel">
+          <div className="panelHead"><div><small>NEXLEARN · CURRICULUM PREVIEW</small><h2>Learning path</h2></div><span>4 COURSES AVAILABLE</span></div>
+          <div className="lessonList">{lessons.map(([n,title,desc,state,href]) => state === "AVAILABLE" ? <a key={n} href={href}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></a> : <div key={n}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></div>)}</div>
         </div>
 
-        <div className="dashPanel coachPanel">
+        <div id="coach" className="dashPanel coachPanel">
           <div className="panelHead"><div><small>NEXAI COACH</small><h2>Decision quality</h2></div><span className="greenText">GUIDANCE UI</span></div>
-          <div className="coachScore"><strong>82</strong><span>DEMO PROCESS SCORE</span><div><i style={{width:"82%"}}/></div></div>
+          <div className="coachScore"><strong>—</strong><span>NOT ASSESSED</span><div><i style={{width:"0%"}}/></div></div>
           <ul><li><b>Risk discipline</b><span>Requires trade evidence</span></li><li><b>Plan adherence</b><span>Not yet assessed</span></li><li><b>Stop usage</b><span>{account.openPosition ? "Stop recorded" : "No open position"}</span></li><li><b>Overtrading</b><span>Not yet assessed</span></li></ul>
           <button className="goldBtn" onClick={() => setCoachOpen(v => !v)}>{coachOpen ? "Hide coaching" : "Review my last decision"}</button>
           {coachOpen && <div className="coachNote">This workspace does not yet calculate a verified behavioural score. Record a thesis, stop, target and outcome for each practice trade before treating a process assessment as evidence.</div>}
@@ -211,10 +266,13 @@ export default function Dashboard() {
       </section>
 
       <section className="dashGrid lower">
-        <div className="dashPanel simulatorPanel">
+        <div id="simulate" className="dashPanel simulatorPanel">
           <div className="panelHead"><div><small>NEXSIM · VIRTUAL CAPITAL</small><h2>Practice the market</h2></div><span>SESSION SIMULATION</span></div>
           <div className="tradeBar" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px"}}>
             <label>Direction<select value={side} onChange={event => setSide(event.target.value as SimSide)} disabled={!!account.openPosition}><option value="LONG">Long</option><option value="SHORT">Short</option></select></label>
+            <label>Instrument<input maxLength={32} value={instrument} onChange={event => setInstrument(event.target.value)} disabled={!!account.openPosition}/></label>
+            <label style={{gridColumn:"1 / -1"}}>Trade thesis<input maxLength={500} value={thesis} onChange={event => setThesis(event.target.value)} placeholder="Why are you taking this practice trade?" disabled={!!account.openPosition}/></label>
+            <label>Your confidence (optional %)<input type="number" min="0" max="100" step="1" value={confidencePercent} onChange={event => setConfidencePercent(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Entry price<input type="number" min="0.000001" step="any" value={entry} onChange={event => setEntry(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Stop price<input type="number" min="0.000001" step="any" value={stop} onChange={event => setStop(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Target price<input type="number" min="0.000001" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={!!account.openPosition}/></label>
@@ -222,30 +280,30 @@ export default function Dashboard() {
             <div className="simulationNote" style={{alignSelf:"end"}}>Maximum planned stop risk: 0.25% of virtual equity ({money(account.equity * 0.0025)}).</div>
             {account.openPosition ? (
               <label>Manual exit price<input type="number" min="0.000001" step="any" value={exitPrice} onChange={event => setExitPrice(event.target.value)}/></label>
-            ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch}>Open virtual position</button></div>}
+            ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch || !storageReady}>{storageReady ? "Open virtual position" : "Loading practice journal…"}</button></div>}
           </div>
-          {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
+          {account.openPosition && <div className="coachNote">Open {account.openPosition.instrument} · {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
+          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser. Record the instrument, thesis and your confidence; maximum adverse/favourable excursion cannot be calculated without a price path and is left blank. Daily loss baseline resets on a new local calendar day while the dashboard is open. No live quotes or broker orders are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
           {account.trades.length > 0 && <div className="tradeLedger">
             <h3>Recent practice trades</h3>
             <div style={{overflowX:"auto"}}>
               <table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}>
-                <thead><tr><th>Closed</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead>
+                <thead><tr><th>Closed</th><th>Instrument / thesis</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>Result</th><th>Confidence</th><th>DD impact</th><th>Reason</th></tr></thead>
                 <tbody>{account.trades.slice(-10).reverse().map(trade => <tr key={trade.id}>
-                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td>{trade.side}</td>
-                  <td>{trade.entry}</td><td>{trade.exit}</td>
-                  <td>{money(trade.pnl)}</td><td>{trade.reason}</td>
+                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td title={trade.thesis}>{trade.instrument}<small style={{display:"block",maxWidth:220,whiteSpace:"normal"}}>{trade.thesis || "No thesis recorded"}</small></td><td>{trade.side}</td>
+                  <td>{trade.entry}</td><td>{trade.stop ?? "N/A"}</td><td>{trade.target ?? "N/A"}</td><td>{trade.exit}</td>
+                  <td>{money(trade.pnl)}</td><td>{trade.selfAssessedConfidence === null ? "N/A" : `${(trade.selfAssessedConfidence * 100).toFixed(0)}%`}</td><td>{trade.drawdownImpactPct.toFixed(3)}%</td><td>{trade.reason}</td>
                 </tr>)}</tbody>
               </table>
             </div>
           </div>}
         </div>
 
-        <div className="dashPanel scorePanel">
+        <div id="score" className="dashPanel scorePanel">
           <div className="panelHead"><div><small>NEXSCORE</small><h2>Competency</h2></div><span>READINESS GATE</span></div>
-          <div className="scoreRing"><strong>{score}</strong><span>DEVELOPING</span></div>
+          <div className="scoreRing"><strong>{score ?? "—"}</strong><span>NOT ASSESSED</span></div>
           <div className="scoreRows"><p><span>Knowledge</span><b>Not assessed</b></p><p><span>Risk</span><b>Trade records needed</b></p><p><span>Consistency</span><b>Not assessed</b></p><p><span>Process</span><b>Not assessed</b></p></div>
           <div className="gateBox"><b>Funding readiness</b><span>Requires verified competency, at least 50 recorded trades, 20 profitable days, controlled drawdown and all external approvals. This screen does not grant funding or live access.</span></div>
         </div>

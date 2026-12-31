@@ -1,10 +1,14 @@
 export async function GET() {
   return Response.json({
-    product: "NexAI Global Markets",
+    product: "NexTradeFinX",
+    aiEngine: "NexAI",
     status: "controlled-validation",
     webApp: "deployment-recorded-unverified",
     aiEndpoint: "configured-unverified",
     simulation: true,
+    nexSimJournal: "browser-local-manual-price",
+    predictionLedger: "browser-local-manual-review",
+    nexLearnCourses: 4,
     marketDisplay: "TradingView widget feed; real-time where available, delayed where exchange rules require",
     directLiveMarketData: false,
     liveExecution: false,
