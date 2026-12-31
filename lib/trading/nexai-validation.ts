@@ -1,4 +1,4 @@
-import { nextSignal, type BotConfig, type Candle, DEFAULT_CONFIG } from './nexai-night-trader';
+import { nextSignal, type BotConfig, type Candle, DEFAULT_CONFIG } from './nexai-night-trader.ts';
 
 export interface ValidationTrade {
   side: 'LONG' | 'SHORT';
