@@ -59,7 +59,7 @@ export default function Home(){
       <a className="brand" href="#top"><span className="brandMark">N</span><span><strong>NEXTRADE<span>FINX</span></strong><small>AI TRADING INTELLIGENCE</small></span></a>
       <nav><a href="#platform">Platform</a><a href="#intelligence">AI Intelligence</a><a href="#academy">Academy</a><a href="#markets">Markets</a><a href="#security">Security</a></nav>
       <select value={locale} onChange={e=>setLocale(e.target.value)} aria-label="Language">{languages.map(([c,n])=><option key={c} value={c}>{n}</option>)}</select>
-      <a className="topCta" href="#try">Try the platform</a>
+      <a className="topCta" href="/dashboard">Start practising</a>
     </header>
 
     <section id="top" className="heroNew">
@@ -67,8 +67,8 @@ export default function Home(){
         <div className="eyebrow"><i/> BUILT IN AFRICA · READY FOR THE WORLD</div>
         <h1>See the market.<br/><em>Understand the risk.</em><br/>Make better decisions.</h1>
         <p className="heroLead">NexTradeFinX brings AI market intelligence, financial education, paper trading and risk discipline into one beautifully simple workspace.</p>
-        <div className="heroActions"><a className="primaryCta" href="#try">Enter NexTradeFinX →</a><a className="secondaryCta" href="#platform">Explore what we offer</a></div>
-        <div className="trustStrip"><span>AI-powered intelligence</span><span>Paper trading</span><span>Multilingual</span><span>Risk-first</span></div>
+        <div className="heroActions"><a className="primaryCta" href="/dashboard">Try paper trading →</a><a className="secondaryCta" href="#markets">Explore markets</a></div>
+        <div className="trustStrip"><span>AI-assisted learning</span><span>Paper trading</span><span>Multilingual</span><span>Risk-first</span></div>
       </div>
       <div className="heroVisual"><MarketGraphic/><div className="floatingCard aiFloat"><Icon type="ai"/><div><small>NEXAI</small><b>Ask the market</b><span>Explain · Compare · Simulate</span></div></div><div className="floatingCard riskFloat"><Icon type="shield"/><div><small>NEXRISK</small><b>Risk gate ON</b><span>Capital protected in simulation</span></div></div></div>
     </section>
@@ -89,7 +89,7 @@ export default function Home(){
 
     <section id="markets" className="sectionBlock marketsSection">
       <div className="sectionIntro"><div><small>GLOBAL MARKET MAP</small><h2>Start in Africa. Think globally.</h2></div><p>Designed to give clients a clear view of where market intelligence can take them, with transparent simulation status.</p></div>
-      <div className="marketGrid">{markets.map(([name,region,n])=><article key={name}><span>0{n}</span><h3>{name}</h3><p>{region}</p><b>SIMULATION READY</b></article>)}</div>
+      <div className="marketGrid">{markets.map(([name,region,n])=><article key={name}><span>0{n}</span><h3>{name}</h3><p>{region}</p><b>MARKET EDUCATION</b></article>)}</div>
     </section>
 
     <section id="academy" className="academyBanner"><div><small>NEXLEARN ACADEMY</small><h2>Build skill before you put capital at risk.</h2><p>From market basics to technical analysis, fundamentals, psychology and risk discipline.</p></div><a href="/academy/seasoned-campaigners">Explore the Academy →</a></section>
