@@ -2,9 +2,9 @@
 
 ## Purpose
 
-NexTradeFinX prefers the IZAKHONO-owned model runtime for NexAI inference. The application uses the Ollama-compatible `/api/chat` protocol. It does not assume that a model service is running merely because the application has been built or deployed.
+NexTradeFinX uses the IZAKHONO-owned model runtime for NexAI inference. The application uses the Ollama-compatible `/api/chat` protocol and contains no external AI gateway fallback. If the owned model runtime is unavailable or unconfigured, NexAI returns a controlled HTTP 503 and does not route prompts to another provider.
 
-External inference is disabled by default. Set `NEXAI_ALLOW_EXTERNAL_FALLBACK=true` only after the owner deliberately approves that data-routing exception.
+The Next.js application is configured for portable standalone output and can be run with the standard Node.js production runtime. No hosted-platform-specific runtime is required.
 
 ## Runtime prerequisites
 
@@ -19,14 +19,13 @@ The baseline requires:
 
 The Builder's `qwen2.5-coder:3b` baseline is a code-generation model. Do not automatically select it for NexAI financial education. Choose and evaluate a chat-capable model for NexAI before configuring the production model name.
 
-## Same-Software-NODE configuration
+## Same-software-NODE configuration
 
 Keep the model service bound to loopback. Configure the NexTradeFinX application runtime with:
 
 ```dotenv
 IZAKHONO_LOCAL_MODEL_URL=http://127.0.0.1:11434
 NEXAI_MODEL=<approved-installed-chat-model>
-NEXAI_ALLOW_EXTERNAL_FALLBACK=false
 ```
 
 The adapter appends `/api/chat` when the configured URL is a base URL. The model must already be installed and available through the Ollama API.
@@ -49,9 +48,8 @@ Never embed credentials in the URL. Never place tokens in source control, browse
 3. Confirm the application can reach `POST /api/chat` through the approved private route.
 4. Send a non-sensitive smoke-test question through NexAI.
 5. Confirm the API response identifies `provider: izakhono-native`.
-6. Confirm model failures return a controlled 503 when external fallback is disabled.
-7. Confirm no prompt is sent to an external inference provider unless the explicit fallback switch is enabled.
-8. Record endpoint health, model identifier, test result and release revision in the commissioning evidence.
+6. Confirm model failures return a controlled 503 and no external inference provider is contacted.
+7. Record endpoint health, model identifier, test result and release revision in the commissioning evidence.
 
 A successful Next.js build or a configured environment variable is not runtime acceptance. Until all checks pass, NexAI must remain labelled unverified and the UI must handle the unavailable response clearly.
 
