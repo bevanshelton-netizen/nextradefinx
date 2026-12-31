@@ -34,6 +34,9 @@ export interface SimAccount {
 }
 
 export function createSimAccount(startingEquity = 100_000): SimAccount {
+  if (!Number.isFinite(startingEquity) || startingEquity <= 0) {
+    throw new Error('Starting simulation equity must be a positive finite amount.');
+  }
   return {
     startingEquity,
     equity: startingEquity,
@@ -58,10 +61,25 @@ export function openSimPosition(
   now = new Date(),
 ): SimAccount {
   if (account.openPosition) throw new Error('NexSim allows one open position at a time.');
+  if (![position.entry, position.stop, position.target, position.units].every(Number.isFinite)) {
+    throw new Error('Position prices and units must be finite numbers.');
+  }
   if (position.units <= 0) throw new Error('Position size must be positive.');
-  if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) throw new Error('Prices must be positive.');
+  if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
+    throw new Error('Prices must be positive.');
+  }
+  if (position.side === 'LONG' && !(position.stop < position.entry && position.target > position.entry)) {
+    throw new Error('A long position requires stop < entry < target.');
+  }
+  if (position.side === 'SHORT' && !(position.target < position.entry && position.stop > position.entry)) {
+    throw new Error('A short position requires target < entry < stop.');
+  }
 
-  account.openPosition = { ...position, id: `sim-${Date.now()}`, openedAt: now.toISOString() };
+  account.openPosition = {
+    ...position,
+    id: `sim-${now.getTime()}-${account.trades.length}`,
+    openedAt: now.toISOString(),
+  };
   return account;
 }
 
@@ -73,10 +91,12 @@ export function closeSimPosition(
 ): SimAccount {
   const position = account.openPosition;
   if (!position) throw new Error('No open simulation position.');
-  if (exit <= 0) throw new Error('Exit price must be positive.');
+  if (!Number.isFinite(exit) || exit <= 0) throw new Error('Exit price must be a positive finite number.');
 
   const direction = position.side === 'LONG' ? 1 : -1;
   const pnl = (exit - position.entry) * position.units * direction;
+  if (!Number.isFinite(pnl)) throw new Error('Calculated simulation P/L is not finite.');
+
   account.equity += pnl;
   account.dailyPnl = account.equity - account.dailyStartEquity;
   account.trades.push({
@@ -102,7 +122,7 @@ export function resetSimDay(account: SimAccount) {
 }
 
 export function isDailyKillSwitchTriggered(account: SimAccount, maxDailyLossPct = 2): boolean {
-  if (account.dailyStartEquity <= 0) return true;
+  if (!Number.isFinite(maxDailyLossPct) || maxDailyLossPct <= 0 || account.dailyStartEquity <= 0) return true;
   const lossPct = ((account.dailyStartEquity - account.equity) / account.dailyStartEquity) * 100;
   return lossPct >= maxDailyLossPct;
 }
