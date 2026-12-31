@@ -7,7 +7,7 @@
 - **NexAI** — multilingual financial education and general market-intelligence assistant. Inference prefers the IZAKHONO-owned Ollama-compatible runtime; external AI fallback is disabled unless explicitly enabled with `NEXAI_ALLOW_EXTERNAL_FALLBACK=true`. It must not invent live prices, news or portfolio facts.
 - **Market Lab** — market displays through TradingView widgets. Availability, exchange licensing and delays vary; the widgets are not a guaranteed executable quote feed.
 - **NexLearn** — four self-study courses: Market Foundations, Risk Management, Trading Psychology and Seasoned Campaigners.
-- **NexSim** — manual-price paper trading with virtual capital, directional stop/target validation, a 0.25% per-trade planned-risk ceiling, a 2% daily loss gate and a browser-local journal.
+- **NexSim** — manual-price paper trading with virtual capital, directional stop/target and outcome validation, a 0.25% per-trade planned-risk ceiling, a 2% daily loss gate and a browser-local journal with validated JSON backup import/export.
 - **Prediction Ledger** — browser-local manual recording and review of directional market views. It does not generate signals or automatically verify outcomes.
 - **NexRisk** — risk-first controls embedded in the practice workflow.
 
@@ -30,7 +30,7 @@ npm start
 
 ## Data and execution boundaries
 
-- NexSim and Prediction Ledger records currently live in browser local storage. They are editable, can be cleared and are not server accounts or cross-device records.
+- NexSim and Prediction Ledger records currently live in browser local storage. They are editable, can be cleared, are not tamper-proof, and are not server accounts or cross-device records. Export JSON backups regularly; imported backups are validated before use.
 - The PostgreSQL model in `database/migrations/001_nextradefinx_core.sql` is staged only. It has not been applied to a database.
 - The AI request limiter is best-effort per runtime. A shared edge or database limiter is required before customer-grade abuse protection.
 - The owned AI adapter requires `IZAKHONO_LOCAL_MODEL_URL` and `NEXAI_MODEL` (or `IZAKHONO_LOCAL_MODEL`), with non-loopback hosts explicitly allowlisted in `IZAKHONO_MODEL_TRUSTED_HOSTS`. No inference endpoint is assumed to be connected until runtime verification succeeds. See [NexAI owned-runtime commissioning](docs/NEXAI-OWNED-RUNTIME-COMMISSIONING.md).
