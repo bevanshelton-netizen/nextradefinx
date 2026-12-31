@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 
 import { isPrediction, type Prediction, type PredictionSide, type PredictionStatus } from "@/lib/predictions/ledger";
 
@@ -49,6 +49,32 @@ export default function PredictionLedgerPage() {
   const openCount = useMemo(() => predictions.filter(p => p.status === "OPEN").length, [predictions]);
   const resolvedCount = predictions.length - openCount;
   const targetCount = predictions.filter(p => p.status === "TARGET_REACHED").length;
+
+  async function importLedger(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2_000_000) {
+      setMessage("The backup is too large. Prediction backups are limited to 2 MB.");
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid backup format.");
+      const backup = parsed as { schema?: unknown; records?: unknown };
+      if (backup.schema !== "nextradefinx.prediction-ledger/v1" ||
+          !Array.isArray(backup.records) || backup.records.length > 5_000 ||
+          !backup.records.every(isPrediction)) {
+        throw new Error("The file is not a valid NexTradeFinX prediction backup.");
+      }
+      const ids = backup.records.map(record => record.id);
+      if (new Set(ids).size !== ids.length) throw new Error("The backup contains duplicate record identifiers.");
+      setPredictions(backup.records);
+      setMessage(`Imported ${backup.records.length} validated records into this browser. The import replaces the current local ledger.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "The backup could not be imported.");
+    }
+  }
 
   function exportLedger() {
     if (typeof window === "undefined" || predictions.length === 0) return;
@@ -201,7 +227,7 @@ export default function PredictionLedgerPage() {
       </section>
 
       <section className="predictionList">
-        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
+        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><label className="predictionImport">Import JSON backup<input type="file" accept="application/json,.json" onChange={importLedger} disabled={!ready}/></label><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
         {predictions.length === 0 ? <p className="predictionEmpty">No predictions recorded yet. Start with a clear thesis, a reference price and an invalidation condition.</p> : predictions.map(item => (
           <article className="predictionCard" key={item.id}>
             <div className="predictionCardHead"><div><small>{item.instrument} · {item.horizon}</small><h3>{item.side}</h3></div><span className={item.status === "OPEN" ? "predictionOpen" : "predictionClosed"}>{item.status.replaceAll("_"," ")}</span></div>
