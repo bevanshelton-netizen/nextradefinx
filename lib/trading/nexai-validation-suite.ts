@@ -1,5 +1,5 @@
 import type { BotConfig, Candle } from './nexai-night-trader';
-import { validateStrategy, type ValidationResult } from './nexai-validation';
+import { validateStrategy, type ValidationResult } from './nexai-validation.ts';
 
 export interface ValidationSuiteResult {
   inSample: ValidationResult;
