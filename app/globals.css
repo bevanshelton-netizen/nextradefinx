@@ -46,3 +46,6 @@
 .academyCourseFooter p{max-width:580px;color:#83949d;font-size:10px;line-height:1.6}
 .academyCourseFooter a{color:#101010;background:var(--gold);padding:12px 15px;border-radius:10px;font-weight:900;font-size:11px;white-space:nowrap}
 @media(max-width:680px){.academyLibraryHero{margin:55px auto 35px}.academyLibraryGrid{grid-template-columns:1fr}.academyCourse{padding:20px 18px 60px}.academyCourseHero{padding:55px 0 35px}.academyCourseFooter{align-items:flex-start;flex-direction:column}.academyCourseTop{font-size:10px}}
+
+
+.academyCourseFooter{display:flex!important;grid-template-columns:none!important;max-width:100%!important;margin:35px 0 0!important;padding:24px 0 0!important;border-top:1px solid var(--line)!important;background:transparent!important}
