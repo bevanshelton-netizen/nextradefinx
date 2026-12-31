@@ -9,8 +9,8 @@ import {
   resetSimDay,
   type SimAccount,
   type SimSide,
-  type SimTrade,
 } from "@/lib/trading/nexsim";
+import { parseSimAccount } from "@/lib/trading/nexsim-storage";
 
 const lessons = [
   ["01", "Market Foundations", "Understand instruments, exchanges and orders", "AVAILABLE", "/academy/market-foundations"],
@@ -40,27 +40,6 @@ export default function Dashboard() {
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
 
-  function isValidAccount(value: unknown): value is SimAccount {
-    if (!value || typeof value !== "object") return false;
-    const candidate = value as SimAccount;
-    return [candidate.startingEquity, candidate.equity, candidate.peakEquity,
-      candidate.maxDrawdownPct, candidate.dailyStartEquity, candidate.dailyPnl].every(Number.isFinite) &&
-      candidate.startingEquity > 0 && candidate.dailyStartEquity > 0 &&
-      Array.isArray(candidate.trades) &&
-      (candidate.openPosition === null || (
-        !!candidate.openPosition &&
-        ["LONG", "SHORT"].includes(candidate.openPosition.side) &&
-        [candidate.openPosition.entry, candidate.openPosition.stop,
-          candidate.openPosition.target, candidate.openPosition.units].every(Number.isFinite) &&
-        candidate.openPosition.entry > 0 && candidate.openPosition.stop > 0 &&
-        candidate.openPosition.target > 0 && candidate.openPosition.units > 0
-      )) &&
-      candidate.trades.every(trade => trade && typeof trade.id === "string" &&
-        ["LONG", "SHORT"].includes(trade.side) &&
-        [trade.entry, trade.exit, trade.units, trade.pnl].every(Number.isFinite) &&
-        ["TARGET", "STOP", "MANUAL"].includes(trade.reason));
-  }
-
   function localDayKey() {
     const now = new Date();
     return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"),
@@ -71,33 +50,22 @@ export default function Dashboard() {
     try {
       const raw = window.localStorage.getItem("nextradefinx:nexsim:v1");
       if (raw) {
-        const parsed = JSON.parse(raw) as { version?: number; day?: string; account?: unknown } | SimAccount;
-        const storedAccount = "account" in parsed ? parsed.account : parsed;
-        const storedDay = "account" in parsed ? parsed.day : undefined;
-        if (isValidAccount(storedAccount)) {
-          const normalizedAccount: SimAccount = {
-            ...storedAccount,
-            openPosition: storedAccount.openPosition ? {
-              ...storedAccount.openPosition,
-              instrument: typeof storedAccount.openPosition.instrument === "string" ? storedAccount.openPosition.instrument : "UNSPECIFIED",
-              thesis: typeof storedAccount.openPosition.thesis === "string" ? storedAccount.openPosition.thesis : "",
-              selfAssessedConfidence: (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).selfAssessedConfidence ?? (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).modelConfidence ?? null,
-            } : null,
-            trades: storedAccount.trades.map(trade => ({
-              ...trade,
-              instrument: typeof trade.instrument === "string" ? trade.instrument : "UNSPECIFIED",
-              thesis: typeof trade.thesis === "string" ? trade.thesis : "",
-              selfAssessedConfidence: (trade as SimTrade & { modelConfidence?: number }).selfAssessedConfidence ?? (trade as SimTrade & { modelConfidence?: number }).modelConfidence ?? null,
-              stop: typeof trade.stop === "number" ? trade.stop : null,
-              target: typeof trade.target === "number" ? trade.target : null,
-              maxAdverseExcursion: typeof trade.maxAdverseExcursion === "number" ? trade.maxAdverseExcursion : null,
-              maxFavourableExcursion: typeof trade.maxFavourableExcursion === "number" ? trade.maxFavourableExcursion : null,
-              drawdownImpactPct: typeof trade.drawdownImpactPct === "number" ? trade.drawdownImpactPct : 0,
-            })),
-          };
+        const decoded: unknown = JSON.parse(raw);
+        const snapshot = decoded && typeof decoded === "object" && !Array.isArray(decoded)
+          ? decoded as Record<string, unknown>
+          : null;
+        const wrapped = !!snapshot && Object.prototype.hasOwnProperty.call(snapshot, "account");
+        const storedAccount = wrapped ? snapshot!.account : decoded;
+        const storedDay = wrapped && typeof snapshot!.day === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(snapshot!.day)
+          ? snapshot!.day
+          : undefined;
+        const normalizedAccount = parseSimAccount(storedAccount);
+        if (normalizedAccount) {
           setAccount(storedDay && storedDay !== localDayKey()
             ? resetSimDay(normalizedAccount)
             : normalizedAccount);
+        } else {
+          setTradeMessage("Saved practice data failed integrity checks. A fresh local simulation has been started; the rejected snapshot was not loaded.");
         }
         setJournalDay(storedDay || localDayKey());
       } else {
