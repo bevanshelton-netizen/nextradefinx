@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { generateText } from "ai";
 import { resolveOwnedModelConfig, runOwnedModelChat } from "@/lib/ai/owned-model";
 
 export const runtime = "nodejs";
@@ -98,9 +97,10 @@ export async function POST(request: Request) {
   }
 
   const language = localeNames[locale] || "English";
-  const system = systemPrompt(language);
-  const messages = [{ role: "system" as const, content: system }, { role: "user" as const, content: question }];
-  const allowExternalFallback = process.env.NEXAI_ALLOW_EXTERNAL_FALLBACK === "true";
+  const messages = [
+    { role: "system" as const, content: systemPrompt(language) },
+    { role: "user" as const, content: question },
+  ];
 
   try {
     const ownedConfig = resolveOwnedModelConfig({
@@ -111,46 +111,23 @@ export async function POST(request: Request) {
       NEXAI_LOCAL_MODEL_TOKEN: process.env.NEXAI_LOCAL_MODEL_TOKEN,
       IZAKHONO_LOCAL_MODEL_TOKEN: process.env.IZAKHONO_LOCAL_MODEL_TOKEN,
     });
-    if (ownedConfig) {
-      try {
-        const result = await runOwnedModelChat(ownedConfig, messages);
-        return Response.json(
-          { text: result.text, model: result.model, provider: "izakhono-native", remainingRequests: limit.remaining },
-          { headers: { "Cache-Control": "no-store" } },
-        );
-      } catch (error) {
-        console.error("NexAI owned model inference unavailable", error instanceof Error ? error.message : "unknown error");
-        if (!allowExternalFallback) {
-          return unavailableResponse("NEXAI_OWNED_RUNTIME_UNAVAILABLE", "NexAI's IZAKHONO model runtime is temporarily unavailable.");
-        }
-      }
-    } else if (!allowExternalFallback) {
-      return unavailableResponse("NEXAI_OWNED_RUNTIME_NOT_CONFIGURED", "NexAI's IZAKHONO model runtime has not yet been connected.");
+    if (!ownedConfig) {
+      return unavailableResponse(
+        "NEXAI_OWNED_RUNTIME_NOT_CONFIGURED",
+        "NexAI's IZAKHONO model runtime has not yet been connected.",
+      );
     }
 
-    const { text } = await generateText({
-      model: "openai/gpt-5.4",
-      system,
-      prompt: question,
-      maxOutputTokens: 550,
-      temperature: 0.25,
-      maxRetries: 1,
-      timeout: { totalMs: 20000 },
-      providerOptions: {
-        gateway: {
-          user,
-          tags: ["product:nexai-global-markets","feature:market-chat","fallback:approved-external"],
-          disallowPromptTraining: true
-        }
-      }
-    });
-
+    const result = await runOwnedModelChat(ownedConfig, messages);
     return Response.json(
-      { text, model: "openai/gpt-5.4", provider: "approved-external-fallback", remainingRequests: limit.remaining },
+      { text: result.text, model: result.model, provider: "izakhono-native", remainingRequests: limit.remaining },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
-    console.error("NexAI generation failed", error instanceof Error ? error.message : "unknown error");
-    return unavailableResponse("AI_TEMPORARILY_UNAVAILABLE", "NexAI is temporarily unavailable. Live Markets, NexLearn, Practice Trade and NexRisk remain available.");
+    console.error("NexAI owned model inference unavailable", error instanceof Error ? error.message : "unknown error");
+    return unavailableResponse(
+      "NEXAI_OWNED_RUNTIME_UNAVAILABLE",
+      "NexAI's IZAKHONO model runtime is temporarily unavailable. No external AI provider was contacted.",
+    );
   }
 }

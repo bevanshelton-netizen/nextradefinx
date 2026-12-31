@@ -26,8 +26,9 @@ fi
 
 for i in $(seq 1 30); do
   if curl --fail --silent --show-error "http://127.0.0.1:${PORT}/api/status" > /tmp/nextrade-status.json; then
-    grep -q '"webApp":"live"' /tmp/nextrade-status.json
+    grep -q '"webApp":"application-responding"' /tmp/nextrade-status.json
     grep -q '"simulation":true' /tmp/nextrade-status.json
+    grep -q '"liveExecution":false' /tmp/nextrade-status.json
     cat /tmp/nextrade-status.json
     echo "NexTradeFinX owned runtime healthy on localhost:${PORT}"
     exit 0
