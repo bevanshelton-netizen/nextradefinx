@@ -123,3 +123,18 @@ export function parseSimAccount(value: unknown): SimAccount | null {
     trades: trades as SimTrade[],
   };
 }
+
+export function parseSimBackup(value: unknown): { account: SimAccount; day: string } {
+  if (!record(value)) throw new Error("The file is not a valid NexTradeFinX practice backup.");
+  if (value.schema !== "nextradefinx.nexsim/v1" || value.version !== 1) {
+    throw new Error("The file is not a supported NexTradeFinX practice backup.");
+  }
+  const day = value.day;
+  if (typeof day !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(day) ||
+      !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day) {
+    throw new Error("The backup contains an invalid practice-day marker.");
+  }
+  const account = parseSimAccount(value.account);
+  if (!account) throw new Error("The backup failed NexSim integrity checks and was not imported.");
+  return { account, day };
+}
