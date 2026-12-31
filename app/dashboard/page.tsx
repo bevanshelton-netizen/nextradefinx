@@ -12,10 +12,10 @@ import {
 } from "@/lib/trading/nexsim";
 
 const lessons = [
-  ["01", "Market Foundations", "Understand instruments, exchanges and orders", "COMPLETE"],
-  ["02", "Reading the Market", "Trend, structure, support and resistance", "IN PROGRESS"],
-  ["03", "Risk Management", "Position sizing, stops and drawdown", "LOCKED"],
-  ["04", "Trading Psychology", "Discipline, patience and process", "LOCKED"],
+  ["01", "Seasoned Campaigners", "Study thesis, entry, risk, invalidation, exit and review", "AVAILABLE"],
+  ["02", "Market Foundations", "Understand instruments, exchanges and orders", "PLANNED"],
+  ["03", "Risk Management", "Position sizing, stops and drawdown", "PLANNED"],
+  ["04", "Trading Psychology", "Discipline, patience and process", "PLANNED"],
 ];
 
 const money = (value: number) =>
@@ -139,13 +139,13 @@ export default function Dashboard() {
     }
   }, [account, storageReady, journalDay]);
 
-  const score = 78;
-  const progress = 62;
+  const score: number | null = null;
+  const progress = 0;
   const drawdown = account.maxDrawdownPct;
   const trades = account.trades.length;
   const killSwitch = isDailyKillSwitchTriggered(account, 2);
   const nextGate = useMemo(
-    () => score >= 85 && trades >= 50 && drawdown <= 10 ? "FUNDING REVIEW" : "BUILD MORE EVIDENCE",
+    () => score === null ? "ASSESSMENT NOT ACTIVE" : score >= 85 && trades >= 50 && drawdown <= 10 ? "FUNDING REVIEW" : "BUILD MORE EVIDENCE",
     [score, trades, drawdown],
   );
 
@@ -238,25 +238,25 @@ export default function Dashboard() {
           <h1>Build skill.<br/><em>Prove discipline.</em></h1>
           <p>Your trading journey is measured by decisions, risk control and consistency — not one lucky trade.</p>
         </div>
-        <div className="stageCard"><span>CURRENT STAGE</span><strong>PROVE</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>{progress}% journey progress</small></div>
+        <div className="stageCard"><span>CURRENT STAGE</span><strong>PROVE</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>Progress tracking not active</small></div>
       </section>
 
       <section className="dashStats">
         <article><span>VIRTUAL EQUITY</span><strong>{money(account.equity)}</strong><b>{account.equity >= account.startingEquity ? "+" : ""}{money(account.equity - account.startingEquity)}</b></article>
-        <article><span>NEXSCORE</span><strong>{score}<small>/100</small></strong><b>DEVELOPING →</b></article>
+        <article><span>NEXSCORE</span><strong>{score ?? "—"}<small>/100</small></strong><b>NOT ASSESSED</b></article>
         <article><span>MAX DRAWDOWN</span><strong>{drawdown.toFixed(2)}%</strong><b>{drawdown <= 10 ? "WITHIN LIMIT" : "REVIEW REQUIRED"}</b></article>
         <article><span>TRADES LOGGED</span><strong>{trades}</strong><b>{Math.max(0, 50 - trades)} TO FUNDING REVIEW</b></article>
       </section>
 
       <section className="dashGrid">
         <div className="dashPanel learningPanel">
-          <div className="panelHead"><div><small>NEXLEARN</small><h2>Learning path</h2></div><span>{progress}% COMPLETE</span></div>
-          <div className="lessonList">{lessons.map(([n,title,desc,state]) => <button key={n} className={state === "IN PROGRESS" ? "current" : ""} onClick={() => setTab("Learn")}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></button>)}</div>
+          <div className="panelHead"><div><small>NEXLEARN · CURRICULUM PREVIEW</small><h2>Learning path</h2></div><span>1 COURSE AVAILABLE</span></div>
+          <div className="lessonList">{lessons.map(([n,title,desc,state]) => state === "AVAILABLE" ? <a key={n} href="/academy/seasoned-campaigners"><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></a> : <div key={n}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></div>)}</div>
         </div>
 
         <div className="dashPanel coachPanel">
           <div className="panelHead"><div><small>NEXAI COACH</small><h2>Decision quality</h2></div><span className="greenText">GUIDANCE UI</span></div>
-          <div className="coachScore"><strong>82</strong><span>DEMO PROCESS SCORE</span><div><i style={{width:"82%"}}/></div></div>
+          <div className="coachScore"><strong>—</strong><span>NOT ASSESSED</span><div><i style={{width:"0%"}}/></div></div>
           <ul><li><b>Risk discipline</b><span>Requires trade evidence</span></li><li><b>Plan adherence</b><span>Not yet assessed</span></li><li><b>Stop usage</b><span>{account.openPosition ? "Stop recorded" : "No open position"}</span></li><li><b>Overtrading</b><span>Not yet assessed</span></li></ul>
           <button className="goldBtn" onClick={() => setCoachOpen(v => !v)}>{coachOpen ? "Hide coaching" : "Review my last decision"}</button>
           {coachOpen && <div className="coachNote">This workspace does not yet calculate a verified behavioural score. Record a thesis, stop, target and outcome for each practice trade before treating a process assessment as evidence.</div>}
@@ -301,7 +301,7 @@ export default function Dashboard() {
 
         <div className="dashPanel scorePanel">
           <div className="panelHead"><div><small>NEXSCORE</small><h2>Competency</h2></div><span>READINESS GATE</span></div>
-          <div className="scoreRing"><strong>{score}</strong><span>DEVELOPING</span></div>
+          <div className="scoreRing"><strong>{score ?? "—"}</strong><span>NOT ASSESSED</span></div>
           <div className="scoreRows"><p><span>Knowledge</span><b>Not assessed</b></p><p><span>Risk</span><b>Trade records needed</b></p><p><span>Consistency</span><b>Not assessed</b></p><p><span>Process</span><b>Not assessed</b></p></div>
           <div className="gateBox"><b>Funding readiness</b><span>Requires verified competency, at least 50 recorded trades, 20 profitable days, controlled drawdown and all external approvals. This screen does not grant funding or live access.</span></div>
         </div>
