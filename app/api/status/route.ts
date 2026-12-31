@@ -1,6 +1,7 @@
 export async function GET() {
   return Response.json({
-    product: "NexAI Global Markets",
+    product: "NexTradeFinX",
+    aiEngine: "NexAI",
     status: "controlled-validation",
     webApp: "deployment-recorded-unverified",
     aiEndpoint: "configured-unverified",
