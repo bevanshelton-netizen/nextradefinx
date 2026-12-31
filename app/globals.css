@@ -144,3 +144,11 @@
 .strategyWarnings ul{padding-left:20px}
 .strategyWarnings p{margin-bottom:0}
 @media(max-width:760px){.strategyLabPage{padding:0 16px}.strategyLabHero{padding:55px 0 28px}.strategyConfigGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.strategyResultsGrid{grid-template-columns:1fr}.strategyPanelHead{align-items:flex-start;flex-direction:column;gap:6px}.strategyRunRow button{width:100%}}
+
+
+.strategyTradeLog{padding:24px;border:1px solid var(--line);border-radius:17px;background:#0a151e;margin:18px 0}
+.strategyTableScroll{overflow-x:auto}
+.strategyTableScroll table{width:100%;min-width:760px;border-collapse:collapse;text-align:left;font-size:11px}
+.strategyTableScroll th{padding:11px 9px;color:#82949e;border-bottom:1px solid var(--line);font-size:9px;letter-spacing:.1em}
+.strategyTableScroll td{padding:12px 9px;border-bottom:1px solid #1b2c36;color:#dce4e8;white-space:nowrap}
+.strategyTableScroll tr:last-child td{border-bottom:0}
