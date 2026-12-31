@@ -1,0 +1,202 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+
+type PredictionSide = "BULLISH" | "BEARISH" | "NEUTRAL";
+type PredictionStatus = "OPEN" | "TARGET_REACHED" | "INVALIDATED" | "EXPIRED";
+type Prediction = {
+  id: string;
+  instrument: string;
+  side: PredictionSide;
+  thesis: string;
+  referencePrice: number;
+  targetPrice: number | null;
+  invalidationPrice: number | null;
+  confidence: number | null;
+  horizon: string;
+  createdAt: string;
+  status: PredictionStatus;
+  resolvedAt: string | null;
+  resolutionPrice: number | null;
+  resolutionNotes: string;
+};
+
+const storeKey = "nextradefinx:prediction-ledger:v1";
+const money = (value: number) => new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 5 }).format(value);
+
+function isPrediction(value: unknown): value is Prediction {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Prediction;
+  return typeof p.id === "string" && typeof p.instrument === "string" &&
+    ["BULLISH", "BEARISH", "NEUTRAL"].includes(p.side) &&
+    ["OPEN", "TARGET_REACHED", "INVALIDATED", "EXPIRED"].includes(p.status) &&
+    typeof p.thesis === "string" && Number.isFinite(p.referencePrice) && p.referencePrice > 0 &&
+    (p.targetPrice === null || Number.isFinite(p.targetPrice)) &&
+    (p.invalidationPrice === null || Number.isFinite(p.invalidationPrice)) &&
+    (p.confidence === null || Number.isFinite(p.confidence)) &&
+    typeof p.horizon === "string" && typeof p.createdAt === "string" &&
+    (p.resolutionPrice === null || Number.isFinite(p.resolutionPrice));
+}
+
+export default function PredictionLedgerPage() {
+  const [predictions, setPredictions] = useState<Prediction[]>([]);
+  const [ready, setReady] = useState(false);
+  const [instrument, setInstrument] = useState("JSE:TOP40");
+  const [side, setSide] = useState<PredictionSide>("BULLISH");
+  const [thesis, setThesis] = useState("");
+  const [referencePrice, setReferencePrice] = useState("");
+  const [targetPrice, setTargetPrice] = useState("");
+  const [invalidationPrice, setInvalidationPrice] = useState("");
+  const [confidence, setConfidence] = useState("");
+  const [horizon, setHorizon] = useState("1–5 trading days");
+  const [message, setMessage] = useState("");
+  const [resolutionPrices, setResolutionPrices] = useState<Record<string,string>>({});
+  const [resolutionNotes, setResolutionNotes] = useState<Record<string,string>>({});
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storeKey);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (Array.isArray(parsed)) setPredictions(parsed.filter(isPrediction));
+      }
+    } catch {
+      setMessage("Saved predictions could not be read. A new local ledger has been started.");
+    } finally {
+      setReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      window.localStorage.setItem(storeKey, JSON.stringify(predictions));
+    } catch {
+      setMessage("This browser could not save the ledger. Your current records remain available until this page is closed.");
+    }
+  }, [predictions, ready]);
+
+  const openCount = useMemo(() => predictions.filter(p => p.status === "OPEN").length, [predictions]);
+  const resolvedCount = predictions.length - openCount;
+  const targetCount = predictions.filter(p => p.status === "TARGET_REACHED").length;
+
+  function addPrediction() {
+    const symbol = instrument.trim().toUpperCase();
+    const reference = Number(referencePrice);
+    const target = targetPrice.trim() ? Number(targetPrice) : null;
+    const invalidation = invalidationPrice.trim() ? Number(invalidationPrice) : null;
+    const confidenceValue = confidence.trim() ? Number(confidence) / 100 : null;
+
+    if (!symbol || symbol.length > 32 || thesis.trim().length < 8 || thesis.trim().length > 500) {
+      setMessage("Enter an instrument and a clear thesis between 8 and 500 characters.");
+      return;
+    }
+    if (!Number.isFinite(reference) || reference <= 0 ||
+        (target !== null && (!Number.isFinite(target) || target <= 0)) ||
+        (invalidation !== null && (!Number.isFinite(invalidation) || invalidation <= 0)) ||
+        (confidenceValue !== null && (!Number.isFinite(confidenceValue) || confidenceValue < 0 || confidenceValue > 1))) {
+      setMessage("Check the reference, target, invalidation and optional confidence values.");
+      return;
+    }
+    if (side === "BULLISH" && ((target !== null && target <= reference) || (invalidation !== null && invalidation >= reference))) {
+      setMessage("For a bullish view, the target must be above and invalidation below the reference price.");
+      return;
+    }
+    if (side === "BEARISH" && ((target !== null && target >= reference) || (invalidation !== null && invalidation <= reference))) {
+      setMessage("For a bearish view, the target must be below and invalidation above the reference price.");
+      return;
+    }
+
+    const item: Prediction = {
+      id: `prediction-${Date.now()}-${predictions.length}`,
+      instrument: symbol,
+      side,
+      thesis: thesis.trim(),
+      referencePrice: reference,
+      targetPrice: target,
+      invalidationPrice: invalidation,
+      confidence: confidenceValue,
+      horizon,
+      createdAt: new Date().toISOString(),
+      status: "OPEN",
+      resolvedAt: null,
+      resolutionPrice: null,
+      resolutionNotes: "",
+    };
+    setPredictions(previous => [item, ...previous]);
+    setMessage("Prediction recorded locally. No order was placed and no live price was checked.");
+    setThesis("");
+    setReferencePrice("");
+    setTargetPrice("");
+    setInvalidationPrice("");
+    setConfidence("");
+  }
+
+  function resolvePrediction(id: string, status: Exclude<PredictionStatus,"OPEN">) {
+    const price = Number(resolutionPrices[id]);
+    if (!Number.isFinite(price) || price <= 0) {
+      setMessage("Enter a positive observed resolution price before closing the record.");
+      return;
+    }
+    setPredictions(previous => previous.map(item => item.id === id ? {
+      ...item,
+      status,
+      resolvedAt: new Date().toISOString(),
+      resolutionPrice: price,
+      resolutionNotes: (resolutionNotes[id] || "").trim().slice(0, 500),
+    } : item));
+    setMessage("Prediction outcome recorded manually. It has not been independently verified.");
+  }
+
+  return (
+    <main className="predictionPage">
+      <header className="predictionTop"><a href="/">← NexTradeFinX</a><span>NEXAI · PREDICTION LEDGER</span><a href="/dashboard">NexSim practice →</a></header>
+      <section className="predictionHero">
+        <small>THESIS · TIME HORIZON · OUTCOME · REVIEW</small>
+        <h1>Make a view.<br/><em>Measure the evidence.</em></h1>
+        <p>Record what you expect, why you expect it, what would invalidate the view and what happened later. The ledger is manual and browser-local; it does not generate signals or execute trades.</p>
+      </section>
+
+      <section className="predictionStats">
+        <article><span>RECORDS</span><strong>{predictions.length}</strong></article>
+        <article><span>OPEN VIEWS</span><strong>{openCount}</strong></article>
+        <article><span>RESOLVED</span><strong>{resolvedCount}</strong></article>
+        <article><span>MARKED TARGET REACHED</span><strong>{targetCount}</strong></article>
+      </section>
+
+      <section className="predictionForm">
+        <div className="predictionSectionHead"><div><small>NEW RECORD</small><h2>Write the thesis before the outcome.</h2></div><span>{ready ? "LOCAL LEDGER READY" : "LOADING LOCAL LEDGER…"}</span></div>
+        <div className="predictionFields">
+          <label>Instrument<input maxLength={32} value={instrument} onChange={e=>setInstrument(e.target.value)} /></label>
+          <label>Direction<select value={side} onChange={e=>setSide(e.target.value as PredictionSide)}><option value="BULLISH">Bullish</option><option value="BEARISH">Bearish</option><option value="NEUTRAL">Neutral</option></select></label>
+          <label>Reference price<input type="number" min="0" step="any" value={referencePrice} onChange={e=>setReferencePrice(e.target.value)} /></label>
+          <label>Target price (optional)<input type="number" min="0" step="any" value={targetPrice} onChange={e=>setTargetPrice(e.target.value)} /></label>
+          <label>Invalidation price (optional)<input type="number" min="0" step="any" value={invalidationPrice} onChange={e=>setInvalidationPrice(e.target.value)} /></label>
+          <label>Your confidence (optional %)<input type="number" min="0" max="100" step="1" value={confidence} onChange={e=>setConfidence(e.target.value)} /></label>
+          <label>Time horizon<select value={horizon} onChange={e=>setHorizon(e.target.value)}><option>Intraday</option><option>1–5 trading days</option><option>1–4 weeks</option><option>1–6 months</option><option>Long-term</option></select></label>
+          <label className="predictionWide">Thesis<textarea maxLength={500} rows={3} value={thesis} onChange={e=>setThesis(e.target.value)} placeholder="What evidence supports this view, and what would prove it wrong?"/></label>
+        </div>
+        <button className="predictionPrimary" onClick={addPrediction} disabled={!ready}>Record prediction</button>
+        {message && <p role="status" className="predictionMessage">{message}</p>}
+      </section>
+
+      <section className="predictionList">
+        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><span>MANUAL OUTCOME REVIEW</span></div>
+        {predictions.length === 0 ? <p className="predictionEmpty">No predictions recorded yet. Start with a clear thesis, a reference price and an invalidation condition.</p> : predictions.map(item => (
+          <article className="predictionCard" key={item.id}>
+            <div className="predictionCardHead"><div><small>{item.instrument} · {item.horizon}</small><h3>{item.side}</h3></div><span className={item.status === "OPEN" ? "predictionOpen" : "predictionClosed"}>{item.status.replaceAll("_"," ")}</span></div>
+            <p>{item.thesis}</p>
+            <div className="predictionMetrics"><span>Reference <b>{money(item.referencePrice)}</b></span><span>Target <b>{item.targetPrice === null ? "—" : money(item.targetPrice)}</b></span><span>Invalidation <b>{item.invalidationPrice === null ? "—" : money(item.invalidationPrice)}</b></span><span>Confidence <b>{item.confidence === null ? "—" : `${(item.confidence*100).toFixed(0)}%`}</b></span></div>
+            <small className="predictionDate">Recorded {new Date(item.createdAt).toLocaleString()}</small>
+            {item.status === "OPEN" ? <div className="predictionResolve">
+              <label>Observed resolution price<input type="number" min="0" step="any" value={resolutionPrices[item.id] || ""} onChange={e=>setResolutionPrices(previous=>({...previous,[item.id]:e.target.value}))}/></label>
+              <label>Review note<input maxLength={500} value={resolutionNotes[item.id] || ""} onChange={e=>setResolutionNotes(previous=>({...previous,[item.id]:e.target.value}))} placeholder="What happened?"/></label>
+              <div><button onClick={()=>resolvePrediction(item.id,"TARGET_REACHED")}>Target reached</button><button onClick={()=>resolvePrediction(item.id,"INVALIDATED")}>Invalidated</button><button onClick={()=>resolvePrediction(item.id,"EXPIRED")}>Expired / no outcome</button></div>
+            </div> : <div className="predictionResolved"><span>Resolved {item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : ""}</span><b>Observed price: {item.resolutionPrice === null ? "—" : money(item.resolutionPrice)}</b><p>{item.resolutionNotes}</p></div>}
+          </article>
+        ))}
+      </section>
+      <footer className="predictionFoot">Browser-local educational record only. No live quote feed, automatic outcome verification, server synchronisation, trading signal or broker execution is connected.</footer>
+    </main>
+  );
+}
