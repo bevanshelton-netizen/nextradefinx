@@ -38,8 +38,11 @@ function normalizePosition(value: unknown): SimPosition | null | undefined {
     !positive(normalized.entry) || !positive(normalized.stop) || !positive(normalized.target) ||
     !positive(normalized.units) || !validDate(normalized.openedAt)
   ) return undefined;
-  if (normalized.side === "LONG" && !(normalized.stop < normalized.entry && normalized.target > normalized.entry)) return undefined;
-  if (normalized.side === "SHORT" && !(normalized.target < normalized.entry && normalized.stop > normalized.entry)) return undefined;
+  const entry = normalized.entry as number;
+  const stop = normalized.stop as number;
+  const target = normalized.target as number;
+  if (normalized.side === "LONG" && !(stop < entry && target > entry)) return undefined;
+  if (normalized.side === "SHORT" && !(target < entry && stop > entry)) return undefined;
   return normalized as unknown as SimPosition;
 }
 
@@ -89,12 +92,18 @@ export function parseSimAccount(value: unknown): SimAccount | null {
     candidate.maxDrawdownPct, candidate.dailyStartEquity, candidate.dailyPnl,
   ];
   if (!numericFields.every(finite)) return null;
+  const startingEquity = candidate.startingEquity as number;
+  const equity = candidate.equity as number;
+  const peakEquity = candidate.peakEquity as number;
+  const maxDrawdownPct = candidate.maxDrawdownPct as number;
+  const dailyStartEquity = candidate.dailyStartEquity as number;
+  const dailyPnl = candidate.dailyPnl as number;
   if (
-    !positive(candidate.startingEquity) || candidate.equity < 0 ||
-    candidate.peakEquity < candidate.startingEquity || candidate.peakEquity < candidate.equity ||
-    candidate.maxDrawdownPct < 0 || candidate.maxDrawdownPct > 100 ||
-    !positive(candidate.dailyStartEquity) ||
-    Math.abs(candidate.dailyPnl - (candidate.equity - candidate.dailyStartEquity)) > 0.000001 ||
+    !positive(startingEquity) || equity < 0 ||
+    peakEquity < startingEquity || peakEquity < equity ||
+    maxDrawdownPct < 0 || maxDrawdownPct > 100 ||
+    !positive(dailyStartEquity) ||
+    Math.abs(dailyPnl - (equity - dailyStartEquity)) > 0.000001 ||
     !Array.isArray(candidate.trades)
   ) return null;
 
@@ -104,12 +113,12 @@ export function parseSimAccount(value: unknown): SimAccount | null {
   if (trades.some(trade => trade === undefined)) return null;
 
   return {
-    startingEquity: candidate.startingEquity,
-    equity: candidate.equity,
-    peakEquity: candidate.peakEquity,
-    maxDrawdownPct: candidate.maxDrawdownPct,
-    dailyStartEquity: candidate.dailyStartEquity,
-    dailyPnl: candidate.dailyPnl,
+    startingEquity,
+    equity,
+    peakEquity,
+    maxDrawdownPct,
+    dailyStartEquity,
+    dailyPnl,
     openPosition,
     trades: trades as SimTrade[],
   };
