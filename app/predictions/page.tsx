@@ -70,8 +70,8 @@ export default function PredictionLedgerPage() {
     const invalidation = invalidationPrice.trim() ? Number(invalidationPrice) : null;
     const confidenceValue = confidence.trim() ? Number(confidence) / 100 : null;
 
-    if (!symbol || symbol.length > 32 || thesis.trim().length < 8 || thesis.trim().length > 500) {
-      setMessage("Enter an instrument and a clear thesis between 8 and 500 characters.");
+    if (!/^[A-Z0-9._:/-]{1,32}$/.test(symbol) || thesis.trim().length < 8 || thesis.trim().length > 500) {
+      setMessage("Enter an instrument using letters, numbers, dot, underscore, colon, slash or hyphen, plus a thesis between 8 and 500 characters.");
       return;
     }
     if (!Number.isFinite(reference) || reference <= 0 ||
