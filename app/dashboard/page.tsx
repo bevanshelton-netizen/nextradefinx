@@ -238,7 +238,7 @@ export default function Dashboard() {
           <h1>Build skill.<br/><em>Prove discipline.</em></h1>
           <p>Your trading journey is measured by decisions, risk control and consistency — not one lucky trade.</p>
         </div>
-        <div className="stageCard"><span>CURRENT STAGE</span><strong>PROVE</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>Progress tracking not active</small></div>
+        <div className="stageCard"><span>CURRENT STAGE</span><strong>LEARN</strong><b>{nextGate}</b><div className="stageLine"><i style={{width: `${progress}%`}}/></div><small>Progress tracking not active</small></div>
       </section>
 
       <section className="dashStats">
