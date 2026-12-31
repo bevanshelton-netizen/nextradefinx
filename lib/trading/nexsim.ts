@@ -21,8 +21,8 @@ export interface SimTrade {
   modelConfidence: number | null;
   entry: number;
   exit: number;
-  stop: number;
-  target: number;
+  stop: number | null;
+  target: number | null;
   units: number;
   pnl: number;
   maxAdverseExcursion: number | null;
@@ -76,6 +76,16 @@ export function openSimPosition(
     throw new Error('Position prices and units must be finite numbers.');
   }
   if (position.units <= 0) throw new Error('Position size must be positive.');
+  if (typeof position.instrument !== 'string' || !position.instrument.trim() || position.instrument.trim().length > 32) {
+    throw new Error('Enter a valid instrument symbol of up to 32 characters.');
+  }
+  if (typeof position.thesis !== 'string' || position.thesis.trim().length > 500) {
+    throw new Error('Trade thesis must be 500 characters or fewer.');
+  }
+  if (position.modelConfidence !== null &&
+      (!Number.isFinite(position.modelConfidence) || position.modelConfidence < 0 || position.modelConfidence > 1)) {
+    throw new Error('Model confidence must be null or a value between 0 and 1.');
+  }
   if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
     throw new Error('Prices must be positive.');
   }
