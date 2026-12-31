@@ -56,7 +56,7 @@ export default function Dashboard() {
           : null;
         const wrapped = !!snapshot && Object.prototype.hasOwnProperty.call(snapshot, "account");
         const storedAccount = wrapped ? snapshot!.account : decoded;
-        const storedDay = wrapped && typeof snapshot!.day === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(snapshot!.day)
+        const storedDay = wrapped && typeof snapshot!.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(snapshot!.day)
           ? snapshot!.day
           : undefined;
         const normalizedAccount = parseSimAccount(storedAccount);
@@ -157,7 +157,7 @@ export default function Dashboard() {
       }
       const restored = parseSimAccount(backup.account);
       if (!restored) throw new Error("The backup failed NexSim integrity checks and was not imported.");
-      const backupDay = typeof backup.day === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(backup.day)
+      const backupDay = typeof backup.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(backup.day)
         ? backup.day
         : localDayKey();
       if (!window.confirm("Replace the current browser-local NexSim practice account with this validated backup? Export the current account first if you want to keep it.")) return;
