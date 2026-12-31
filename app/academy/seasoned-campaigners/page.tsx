@@ -1,3 +1,10 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Seasoned Campaigners Academy",
+  description: "Study disciplined trading process, thesis formation, risk, invalidation and review through NexTradeFinX education.",
+};
+
 const playbooks = [
   {
     title: "Trend Campaigner",
@@ -70,7 +77,7 @@ export default function SeasonedCampaignersPage(){
   return (
     <main className="campaignerPage">
       <header className="topbar">
-        <div className="brand"><span className="mark">N</span><div><strong>NexAI</strong><small>GLOBAL MARKETS</small></div></div>
+        <div className="brand"><span className="mark">N</span><div><strong>NEXTRADEFINX</strong><small>AI MARKET INTELLIGENCE</small></div></div>
         <nav><a href="/">Home</a><a href="/markets/live">Live Markets</a><a href="/#academy">Academy</a></nav>
         <span className="mode">EDUCATION ONLY</span>
       </header>
@@ -156,7 +163,7 @@ export default function SeasonedCampaignersPage(){
         </p>
       </section>
 
-      <footer><strong>NexAI Global Markets</strong><span>Built in Africa for the world.</span><a href="/api/status">System status</a></footer>
+      <footer><strong>NexTradeFinX</strong><span>Built in Africa for the world.</span><a href="/api/status">System status</a></footer>
     </main>
   );
 }
