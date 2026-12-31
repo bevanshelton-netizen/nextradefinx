@@ -127,6 +127,13 @@ export function closeSimPosition(
   const position = account.openPosition;
   if (!position) throw new Error('No open simulation position.');
   if (!Number.isFinite(exit) || exit <= 0) throw new Error('Exit price must be a positive finite number.');
+  if (!['TARGET', 'STOP', 'MANUAL'].includes(reason)) throw new Error('Close reason is invalid.');
+  if (reason === 'TARGET' && (position.side === 'LONG' ? exit < position.target : exit > position.target)) {
+    throw new Error('A target outcome requires an exit price at or beyond the target level.');
+  }
+  if (reason === 'STOP' && (position.side === 'LONG' ? exit > position.stop : exit < position.stop)) {
+    throw new Error('A stop outcome requires an exit price at or beyond the stop level.');
+  }
 
   const direction = position.side === 'LONG' ? 1 : -1;
   const pnl = (exit - position.entry) * position.units * direction;
