@@ -50,6 +50,25 @@ export default function PredictionLedgerPage() {
   const resolvedCount = predictions.length - openCount;
   const targetCount = predictions.filter(p => p.status === "TARGET_REACHED").length;
 
+  function exportLedger() {
+    if (typeof window === "undefined" || predictions.length === 0) return;
+    const payload = {
+      schema: "nextradefinx.prediction-ledger/v1",
+      exportedAt: new Date().toISOString(),
+      records: predictions,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `nextradefinx-predictions-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setMessage("A JSON backup of your browser-local prediction records was exported.");
+  }
+
   function addPrediction() {
     const symbol = instrument.trim().toUpperCase();
     const reference = Number(referencePrice);
@@ -182,7 +201,7 @@ export default function PredictionLedgerPage() {
       </section>
 
       <section className="predictionList">
-        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><span>MANUAL OUTCOME REVIEW</span></div>
+        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
         {predictions.length === 0 ? <p className="predictionEmpty">No predictions recorded yet. Start with a clear thesis, a reference price and an invalidation condition.</p> : predictions.map(item => (
           <article className="predictionCard" key={item.id}>
             <div className="predictionCardHead"><div><small>{item.instrument} · {item.horizon}</small><h3>{item.side}</h3></div><span className={item.status === "OPEN" ? "predictionOpen" : "predictionClosed"}>{item.status.replaceAll("_"," ")}</span></div>
