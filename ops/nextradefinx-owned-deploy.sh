@@ -41,8 +41,9 @@ echo $! > "$PID_FILE"
 
 for _ in $(seq 1 30); do
   if curl --fail --silent --show-error "$HEALTH_URL" > /tmp/nextradefinx-status.json; then
-    grep -q '"webApp":"live"' /tmp/nextradefinx-status.json
+    grep -q '"webApp":"application-responding"' /tmp/nextradefinx-status.json
     grep -q '"simulation":true' /tmp/nextradefinx-status.json
+    grep -q '"liveExecution":false' /tmp/nextradefinx-status.json
     cat /tmp/nextradefinx-status.json
     echo "NexTradeFinX healthy on ${HEALTH_URL}"
     exit 0
