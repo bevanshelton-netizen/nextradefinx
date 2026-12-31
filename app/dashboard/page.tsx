@@ -228,11 +228,11 @@ export default function Dashboard() {
     <main className="traderDash">
       <header className="dashTop">
         <a href="/" className="dashBrand"><span>N</span><div><strong>NEXTRADE<span>FINX</span></strong><small>TRADER WORKSPACE</small></div></a>
-        <nav>{["Overview", "Learn", "Simulate", "Coach", "Score"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</nav>
+        <nav>{["Overview", "Learn", "Simulate", "Coach", "Score"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); document.getElementById(item.toLowerCase())?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{item}</button>)}</nav>
         <div className="status"><i/> SIMULATION ONLY</div>
       </header>
 
-      <section className="dashHero">
+      <section id="overview" className="dashHero">
         <div>
           <small>TRADER DEVELOPMENT · {tab.toUpperCase()}</small>
           <h1>Build skill.<br/><em>Prove discipline.</em></h1>
@@ -249,12 +249,12 @@ export default function Dashboard() {
       </section>
 
       <section className="dashGrid">
-        <div className="dashPanel learningPanel">
+        <div id="learn" className="dashPanel learningPanel">
           <div className="panelHead"><div><small>NEXLEARN · CURRICULUM PREVIEW</small><h2>Learning path</h2></div><span>1 COURSE AVAILABLE</span></div>
           <div className="lessonList">{lessons.map(([n,title,desc,state]) => state === "AVAILABLE" ? <a key={n} href="/academy/seasoned-campaigners"><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></a> : <div key={n}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></div>)}</div>
         </div>
 
-        <div className="dashPanel coachPanel">
+        <div id="coach" className="dashPanel coachPanel">
           <div className="panelHead"><div><small>NEXAI COACH</small><h2>Decision quality</h2></div><span className="greenText">GUIDANCE UI</span></div>
           <div className="coachScore"><strong>—</strong><span>NOT ASSESSED</span><div><i style={{width:"0%"}}/></div></div>
           <ul><li><b>Risk discipline</b><span>Requires trade evidence</span></li><li><b>Plan adherence</b><span>Not yet assessed</span></li><li><b>Stop usage</b><span>{account.openPosition ? "Stop recorded" : "No open position"}</span></li><li><b>Overtrading</b><span>Not yet assessed</span></li></ul>
@@ -264,7 +264,7 @@ export default function Dashboard() {
       </section>
 
       <section className="dashGrid lower">
-        <div className="dashPanel simulatorPanel">
+        <div id="simulate" className="dashPanel simulatorPanel">
           <div className="panelHead"><div><small>NEXSIM · VIRTUAL CAPITAL</small><h2>Practice the market</h2></div><span>SESSION SIMULATION</span></div>
           <div className="tradeBar" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px"}}>
             <label>Direction<select value={side} onChange={event => setSide(event.target.value as SimSide)} disabled={!!account.openPosition}><option value="LONG">Long</option><option value="SHORT">Short</option></select></label>
@@ -299,7 +299,7 @@ export default function Dashboard() {
           </div>}
         </div>
 
-        <div className="dashPanel scorePanel">
+        <div id="score" className="dashPanel scorePanel">
           <div className="panelHead"><div><small>NEXSCORE</small><h2>Competency</h2></div><span>READINESS GATE</span></div>
           <div className="scoreRing"><strong>{score ?? "—"}</strong><span>NOT ASSESSED</span></div>
           <div className="scoreRows"><p><span>Knowledge</span><b>Not assessed</b></p><p><span>Risk</span><b>Trade records needed</b></p><p><span>Consistency</span><b>Not assessed</b></p><p><span>Process</span><b>Not assessed</b></p></div>
