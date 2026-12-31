@@ -3,6 +3,9 @@ export type SimSide = 'LONG' | 'SHORT';
 export interface SimPosition {
   id: string;
   side: SimSide;
+  instrument: string;
+  thesis: string;
+  modelConfidence: number | null;
   entry: number;
   stop: number;
   target: number;
@@ -13,10 +16,18 @@ export interface SimPosition {
 export interface SimTrade {
   id: string;
   side: SimSide;
+  instrument: string;
+  thesis: string;
+  modelConfidence: number | null;
   entry: number;
   exit: number;
+  stop: number;
+  target: number;
   units: number;
   pnl: number;
+  maxAdverseExcursion: number | null;
+  maxFavourableExcursion: number | null;
+  drawdownImpactPct: number;
   reason: 'TARGET' | 'STOP' | 'MANUAL';
   openedAt: string;
   closedAt: string;
@@ -113,19 +124,30 @@ export function closeSimPosition(
 
   account.equity += pnl;
   account.dailyPnl = account.equity - account.dailyStartEquity;
-  account.trades.push({
+  const previousMaxDrawdownPct = account.maxDrawdownPct;
+  const trade: SimTrade = {
     id: position.id,
     side: position.side,
+    instrument: position.instrument,
+    thesis: position.thesis,
+    modelConfidence: position.modelConfidence,
     entry: position.entry,
     exit,
+    stop: position.stop,
+    target: position.target,
     units: position.units,
     pnl,
+    maxAdverseExcursion: null,
+    maxFavourableExcursion: null,
+    drawdownImpactPct: 0,
     reason,
     openedAt: position.openedAt,
     closedAt: now.toISOString(),
-  });
+  };
+  account.trades.push(trade);
   account.openPosition = null;
   updateDrawdown(account);
+  trade.drawdownImpactPct = account.maxDrawdownPct - previousMaxDrawdownPct;
   return account;
 }
 
