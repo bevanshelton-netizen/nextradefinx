@@ -7,19 +7,6 @@ import { isPrediction, type Prediction, type PredictionSide, type PredictionStat
 const storeKey = "nextradefinx:prediction-ledger:v1";
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 5 }).format(value);
 
-function isPrediction(value: unknown): value is Prediction {
-  if (!value || typeof value !== "object") return false;
-  const p = value as Prediction;
-  return typeof p.id === "string" && typeof p.instrument === "string" &&
-    ["BULLISH", "BEARISH", "NEUTRAL"].includes(p.side) &&
-    ["OPEN", "TARGET_REACHED", "INVALIDATED", "EXPIRED"].includes(p.status) &&
-    typeof p.thesis === "string" && Number.isFinite(p.referencePrice) && p.referencePrice > 0 &&
-    (p.targetPrice === null || Number.isFinite(p.targetPrice)) &&
-    (p.invalidationPrice === null || Number.isFinite(p.invalidationPrice)) &&
-    (p.confidence === null || Number.isFinite(p.confidence)) &&
-    typeof p.horizon === "string" && typeof p.createdAt === "string" &&
-    (p.resolutionPrice === null || Number.isFinite(p.resolutionPrice));
-}
 
 export default function PredictionLedgerPage() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
