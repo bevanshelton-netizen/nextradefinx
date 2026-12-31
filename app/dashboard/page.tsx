@@ -222,7 +222,7 @@ export default function Dashboard() {
             <div className="simulationNote" style={{alignSelf:"end"}}>Maximum planned stop risk: 0.25% of virtual equity ({money(account.equity * 0.0025)}).</div>
             {account.openPosition ? (
               <label>Manual exit price<input type="number" min="0.000001" step="any" value={exitPrice} onChange={event => setExitPrice(event.target.value)}/></label>
-            ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch}>Open virtual position</button></div>}
+            ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch || !storageReady}>{storageReady ? "Open virtual position" : "Loading practice journal…"}</button></div>}
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
