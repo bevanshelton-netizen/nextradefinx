@@ -137,6 +137,10 @@ export default function PredictionLedgerPage() {
     const price = rawPrice ? Number(rawPrice) : null;
     const prediction = predictions.find(item => item.id === id);
     if (!prediction) return;
+    if (prediction.side === "NEUTRAL" && status !== "EXPIRED") {
+      setMessage("Neutral views can only be closed as expired in this ledger. Use a directional thesis to track target or invalidation outcomes.");
+      return;
+    }
     if (status !== "EXPIRED" && (price === null || !Number.isFinite(price) || price <= 0)) {
       setMessage("Enter a positive observed price before marking a target or invalidation outcome.");
       return;
