@@ -1,0 +1,116 @@
+import type { SimAccount, SimPosition, SimTrade, SimSide } from "./nexsim";
+
+const sides = new Set<SimSide>(["LONG", "SHORT"]);
+const reasons = new Set<SimTrade["reason"]>(["TARGET", "STOP", "MANUAL"]);
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const positive = (value: unknown): value is number => finite(value) && value > 0;
+const validDate = (value: unknown): value is string => typeof value === "string" && value.length > 0 && Number.isFinite(Date.parse(value));
+
+function record(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+function confidence(value: unknown): value is number | null {
+  return value === null || (finite(value) && value >= 0 && value <= 1);
+}
+
+function normalizedConfidence(value: unknown, legacy: unknown): number | null {
+  const selected = value ?? legacy ?? null;
+  return confidence(selected) ? selected : Number.NaN;
+}
+
+function normalizePosition(value: unknown): SimPosition | null | undefined {
+  if (value === null) return null;
+  if (!record(value)) return undefined;
+  const candidate = value;
+  const normalized = {
+    ...candidate,
+    instrument: typeof candidate.instrument === "string" ? candidate.instrument : "UNSPECIFIED",
+    thesis: typeof candidate.thesis === "string" ? candidate.thesis : "",
+    selfAssessedConfidence: normalizedConfidence(candidate.selfAssessedConfidence, candidate.modelConfidence),
+  };
+  if (
+    typeof normalized.id !== "string" || !normalized.id ||
+    !sides.has(normalized.side as SimSide) ||
+    typeof normalized.instrument !== "string" || !/^[A-Z0-9._:/-]{1,32}$/.test(normalized.instrument) ||
+    typeof normalized.thesis !== "string" || normalized.thesis.length > 500 ||
+    !confidence(normalized.selfAssessedConfidence) ||
+    !positive(normalized.entry) || !positive(normalized.stop) || !positive(normalized.target) ||
+    !positive(normalized.units) || !validDate(normalized.openedAt)
+  ) return undefined;
+  if (normalized.side === "LONG" && !(normalized.stop < normalized.entry && normalized.target > normalized.entry)) return undefined;
+  if (normalized.side === "SHORT" && !(normalized.target < normalized.entry && normalized.stop > normalized.entry)) return undefined;
+  return normalized as unknown as SimPosition;
+}
+
+function normalizeTrade(value: unknown): SimTrade | undefined {
+  if (!record(value)) return undefined;
+  const candidate = value;
+  const normalized = {
+    ...candidate,
+    instrument: typeof candidate.instrument === "string" ? candidate.instrument : "UNSPECIFIED",
+    thesis: typeof candidate.thesis === "string" ? candidate.thesis : "",
+    selfAssessedConfidence: normalizedConfidence(candidate.selfAssessedConfidence, candidate.modelConfidence),
+    stop: typeof candidate.stop === "number" ? candidate.stop : null,
+    target: typeof candidate.target === "number" ? candidate.target : null,
+    maxAdverseExcursion: typeof candidate.maxAdverseExcursion === "number" ? candidate.maxAdverseExcursion : null,
+    maxFavourableExcursion: typeof candidate.maxFavourableExcursion === "number" ? candidate.maxFavourableExcursion : null,
+    drawdownImpactPct: typeof candidate.drawdownImpactPct === "number" ? candidate.drawdownImpactPct : 0,
+  };
+  if (
+    typeof normalized.id !== "string" || !normalized.id ||
+    !sides.has(normalized.side as SimSide) ||
+    typeof normalized.instrument !== "string" || !/^[A-Z0-9._:/-]{1,32}$/.test(normalized.instrument) ||
+    typeof normalized.thesis !== "string" || normalized.thesis.length > 500 ||
+    !confidence(normalized.selfAssessedConfidence) ||
+    !positive(normalized.entry) || !positive(normalized.exit) ||
+    !positive(normalized.units) || !finite(normalized.pnl) ||
+    (normalized.stop !== null && !positive(normalized.stop)) ||
+    (normalized.target !== null && !positive(normalized.target)) ||
+    (normalized.maxAdverseExcursion !== null && !finite(normalized.maxAdverseExcursion)) ||
+    (normalized.maxFavourableExcursion !== null && !finite(normalized.maxFavourableExcursion)) ||
+    !finite(normalized.drawdownImpactPct) || normalized.drawdownImpactPct < 0 ||
+    !reasons.has(normalized.reason as SimTrade["reason"]) ||
+    !validDate(normalized.openedAt) || !validDate(normalized.closedAt)
+  ) return undefined;
+  return normalized as unknown as SimTrade;
+}
+
+/**
+ * Validate and normalize an untrusted browser-local NexSim snapshot.
+ * Legacy modelConfidence and omitted journal metadata are migrated safely;
+ * malformed numeric state, invalid dates and impossible positions are rejected.
+ */
+export function parseSimAccount(value: unknown): SimAccount | null {
+  if (!record(value)) return null;
+  const candidate = value;
+  const numericFields = [
+    candidate.startingEquity, candidate.equity, candidate.peakEquity,
+    candidate.maxDrawdownPct, candidate.dailyStartEquity, candidate.dailyPnl,
+  ];
+  if (!numericFields.every(finite)) return null;
+  if (
+    !positive(candidate.startingEquity) || candidate.equity < 0 ||
+    candidate.peakEquity < candidate.startingEquity || candidate.peakEquity < candidate.equity ||
+    candidate.maxDrawdownPct < 0 || candidate.maxDrawdownPct > 100 ||
+    !positive(candidate.dailyStartEquity) ||
+    Math.abs(candidate.dailyPnl - (candidate.equity - candidate.dailyStartEquity)) > 0.000001 ||
+    !Array.isArray(candidate.trades)
+  ) return null;
+
+  const openPosition = normalizePosition(candidate.openPosition);
+  if (openPosition === undefined) return null;
+  const trades = candidate.trades.map(normalizeTrade);
+  if (trades.some(trade => trade === undefined)) return null;
+
+  return {
+    startingEquity: candidate.startingEquity,
+    equity: candidate.equity,
+    peakEquity: candidate.peakEquity,
+    maxDrawdownPct: candidate.maxDrawdownPct,
+    dailyStartEquity: candidate.dailyStartEquity,
+    dailyPnl: candidate.dailyPnl,
+    openPosition,
+    trades: trades as SimTrade[],
+  };
+}
