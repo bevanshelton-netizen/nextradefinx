@@ -43,7 +43,7 @@ function MarketGraphic(){
 export default function Home(){
   const [locale,setLocale]=useState("en");
   const [query,setQuery]=useState("");
-  const [answer,setAnswer]=useState("Ask NexAI what is moving a market, how to read a chart, where risk sits, or how to structure a paper trade.");
+  const [answer,setAnswer]=useState("Ask NexAI to explain market drivers, how to read a chart, where risk sits, or how to structure a paper trade.");
   const [asking,setAsking]=useState(false);
 
   async function ask(e:FormEvent){
@@ -83,8 +83,8 @@ export default function Home(){
     </section>
 
     <section id="intelligence" className="darkShowcase">
-      <div className="showcaseCopy"><small>NEXAI · YOUR MARKET COMPANION</small><h2>Ask questions the way you actually think.</h2><p>Instead of forcing the client to understand financial jargon first, NexAI lets them start with a question and work toward understanding.</p><div className="promptChips"><button onClick={()=>setQuery("Why is this market moving today?")}>Why is this market moving?</button><button onClick={()=>setQuery("Show me the risks before I paper trade")}>Show me the risks</button><button onClick={()=>setQuery("Explain support and resistance simply")}>Explain this simply</button></div></div>
-      <div className="aiDesk"><div className="deskHeader"><span><i/> NEXAI ASSISTANT</span><b>EDUCATION + SIMULATION</b></div><div className="chatBubble">{answer}</div><form onSubmit={ask}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ask NexAI anything about the market…"/><button disabled={asking||!query.trim()}>{asking?"Thinking":"Ask AI"}</button></form><small className="disclaimer">AI output is educational and informational. No profit guarantee. No real-money execution is enabled by this interface.</small></div>
+      <div className="showcaseCopy"><small>NEXAI · YOUR MARKET COMPANION</small><h2>Ask questions the way you actually think.</h2><p>Instead of forcing the client to understand financial jargon first, NexAI lets them start with a question and work toward understanding.</p><div className="promptChips"><button onClick={()=>setQuery("What factors can move this market, and what evidence should I check?")}>Why is this market moving?</button><button onClick={()=>setQuery("Show me the risks before I paper trade")}>Show me the risks</button><button onClick={()=>setQuery("Explain support and resistance simply")}>Explain this simply</button></div></div>
+      <div className="aiDesk"><div className="deskHeader"><span><i/> NEXAI ASSISTANT</span><b>EDUCATION + SIMULATION</b></div><div className="chatBubble" role="status" aria-live="polite">{answer}</div><form onSubmit={ask}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ask NexAI anything about the market…"/><button disabled={asking||!query.trim()}>{asking?"Thinking":"Ask AI"}</button></form><small className="disclaimer">AI output is educational and informational. No profit guarantee. No real-money execution is enabled by this interface.</small></div>
     </section>
 
     <section id="markets" className="sectionBlock marketsSection">
