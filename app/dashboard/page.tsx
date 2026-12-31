@@ -35,7 +35,7 @@ export default function Dashboard() {
   const [units, setUnits] = useState("1");
   const [instrument, setInstrument] = useState("JSE:TOP40");
   const [thesis, setThesis] = useState("");
-  const [modelConfidence, setModelConfidence] = useState("");
+  const [confidencePercent, setConfidencePercent] = useState("");
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
 
@@ -80,13 +80,13 @@ export default function Dashboard() {
               ...storedAccount.openPosition,
               instrument: typeof storedAccount.openPosition.instrument === "string" ? storedAccount.openPosition.instrument : "UNSPECIFIED",
               thesis: typeof storedAccount.openPosition.thesis === "string" ? storedAccount.openPosition.thesis : "",
-              modelConfidence: typeof storedAccount.openPosition.modelConfidence === "number" ? storedAccount.openPosition.modelConfidence : null,
+              selfAssessedConfidence: typeof storedAccount.openPosition.selfAssessedConfidence === "number" ? storedAccount.openPosition.selfAssessedConfidence : typeof (storedAccount.openPosition as any).modelConfidence === "number" ? (storedAccount.openPosition as any).modelConfidence : null,
             } : null,
             trades: storedAccount.trades.map(trade => ({
               ...trade,
               instrument: typeof trade.instrument === "string" ? trade.instrument : "UNSPECIFIED",
               thesis: typeof trade.thesis === "string" ? trade.thesis : "",
-              modelConfidence: typeof trade.modelConfidence === "number" ? trade.modelConfidence : null,
+              selfAssessedConfidence: typeof trade.selfAssessedConfidence === "number" ? trade.selfAssessedConfidence : typeof (trade as any).modelConfidence === "number" ? (trade as any).modelConfidence : null,
               stop: typeof trade.stop === "number" ? trade.stop : null,
               target: typeof trade.target === "number" ? trade.target : null,
               maxAdverseExcursion: typeof trade.maxAdverseExcursion === "number" ? trade.maxAdverseExcursion : null,
@@ -155,7 +155,7 @@ export default function Dashboard() {
     const t = Number(target);
     const quantity = Number(units);
     const symbol = instrument.trim().toUpperCase();
-    const confidence = modelConfidence.trim() ? Number(modelConfidence) / 100 : null;
+    const confidence = confidencePercent.trim() ? Number(confidencePercent) / 100 : null;
     if (!symbol || symbol.length > 32 || thesis.trim().length > 500 ||
         (confidence !== null && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1))) {
       setTradeMessage("Enter a valid instrument, a thesis of 500 characters or fewer, and optional confidence from 0 to 100.");
@@ -190,7 +190,7 @@ export default function Dashboard() {
     }
     try {
       setAccount(previous => openSimPosition({ ...previous, trades: [...previous.trades] }, {
-        side, instrument: symbol, thesis: thesis.trim(), modelConfidence: confidence,
+        side, instrument: symbol, thesis: thesis.trim(), selfAssessedConfidence: confidence,
         entry: e, stop: s, target: t, units: quantity,
       }));
       setExitPrice(String(e));
@@ -270,7 +270,7 @@ export default function Dashboard() {
             <label>Direction<select value={side} onChange={event => setSide(event.target.value as SimSide)} disabled={!!account.openPosition}><option value="LONG">Long</option><option value="SHORT">Short</option></select></label>
             <label>Instrument<input maxLength={32} value={instrument} onChange={event => setInstrument(event.target.value)} disabled={!!account.openPosition}/></label>
             <label style={{gridColumn:"1 / -1"}}>Trade thesis<input maxLength={500} value={thesis} onChange={event => setThesis(event.target.value)} placeholder="Why are you taking this practice trade?" disabled={!!account.openPosition}/></label>
-            <label>Your confidence (optional %)<input type="number" min="0" max="100" step="1" value={modelConfidence} onChange={event => setModelConfidence(event.target.value)} disabled={!!account.openPosition}/></label>
+            <label>Your confidence (optional %)<input type="number" min="0" max="100" step="1" value={confidencePercent} onChange={event => setConfidencePercent(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Entry price<input type="number" min="0.000001" step="any" value={entry} onChange={event => setEntry(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Stop price<input type="number" min="0.000001" step="any" value={stop} onChange={event => setStop(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Target price<input type="number" min="0.000001" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={!!account.openPosition}/></label>
@@ -292,7 +292,7 @@ export default function Dashboard() {
                 <tbody>{account.trades.slice(-10).reverse().map(trade => <tr key={trade.id}>
                   <td>{new Date(trade.closedAt).toLocaleString()}</td><td title={trade.thesis}>{trade.instrument}<small style={{display:"block",maxWidth:220,whiteSpace:"normal"}}>{trade.thesis || "No thesis recorded"}</small></td><td>{trade.side}</td>
                   <td>{trade.entry}</td><td>{trade.stop ?? "N/A"}</td><td>{trade.target ?? "N/A"}</td><td>{trade.exit}</td>
-                  <td>{money(trade.pnl)}</td><td>{trade.modelConfidence === null ? "N/A" : `${(trade.modelConfidence * 100).toFixed(0)}%`}</td><td>{trade.drawdownImpactPct.toFixed(3)}%</td><td>{trade.reason}</td>
+                  <td>{money(trade.pnl)}</td><td>{trade.selfAssessedConfidence === null ? "N/A" : `${(trade.selfAssessedConfidence * 100).toFixed(0)}%`}</td><td>{trade.drawdownImpactPct.toFixed(3)}%</td><td>{trade.reason}</td>
                 </tr>)}</tbody>
               </table>
             </div>
