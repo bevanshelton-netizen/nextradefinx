@@ -33,6 +33,9 @@ export default function Dashboard() {
   const [stop, setStop] = useState("1785");
   const [target, setTarget] = useState("1830");
   const [units, setUnits] = useState("1");
+  const [instrument, setInstrument] = useState("JSE:TOP40");
+  const [thesis, setThesis] = useState("");
+  const [modelConfidence, setModelConfidence] = useState("");
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
 
@@ -71,9 +74,29 @@ export default function Dashboard() {
         const storedAccount = "account" in parsed ? parsed.account : parsed;
         const storedDay = "account" in parsed ? parsed.day : undefined;
         if (isValidAccount(storedAccount)) {
+          const normalizedAccount: SimAccount = {
+            ...storedAccount,
+            openPosition: storedAccount.openPosition ? {
+              ...storedAccount.openPosition,
+              instrument: typeof storedAccount.openPosition.instrument === "string" ? storedAccount.openPosition.instrument : "UNSPECIFIED",
+              thesis: typeof storedAccount.openPosition.thesis === "string" ? storedAccount.openPosition.thesis : "",
+              modelConfidence: typeof storedAccount.openPosition.modelConfidence === "number" ? storedAccount.openPosition.modelConfidence : null,
+            } : null,
+            trades: storedAccount.trades.map(trade => ({
+              ...trade,
+              instrument: typeof trade.instrument === "string" ? trade.instrument : "UNSPECIFIED",
+              thesis: typeof trade.thesis === "string" ? trade.thesis : "",
+              modelConfidence: typeof trade.modelConfidence === "number" ? trade.modelConfidence : null,
+              stop: typeof trade.stop === "number" ? trade.stop : null,
+              target: typeof trade.target === "number" ? trade.target : null,
+              maxAdverseExcursion: typeof trade.maxAdverseExcursion === "number" ? trade.maxAdverseExcursion : null,
+              maxFavourableExcursion: typeof trade.maxFavourableExcursion === "number" ? trade.maxFavourableExcursion : null,
+              drawdownImpactPct: typeof trade.drawdownImpactPct === "number" ? trade.drawdownImpactPct : 0,
+            })),
+          };
           setAccount(storedDay && storedDay !== localDayKey()
-            ? resetSimDay(storedAccount)
-            : storedAccount);
+            ? resetSimDay(normalizedAccount)
+            : normalizedAccount);
         }
         setJournalDay(storedDay || localDayKey());
       } else {
@@ -131,6 +154,13 @@ export default function Dashboard() {
     const s = Number(stop);
     const t = Number(target);
     const quantity = Number(units);
+    const symbol = instrument.trim().toUpperCase();
+    const confidence = modelConfidence.trim() ? Number(modelConfidence) / 100 : null;
+    if (!symbol || symbol.length > 32 || thesis.trim().length > 500 ||
+        (confidence !== null && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1))) {
+      setTradeMessage("Enter a valid instrument, a thesis of 500 characters or fewer, and optional confidence from 0 to 100.");
+      return;
+    }
     if (![e, s, t, quantity].every(Number.isFinite) || e <= 0 || s <= 0 || t <= 0 || quantity <= 0) {
       setTradeMessage("Enter positive, valid prices and a positive unit size.");
       return;
@@ -160,7 +190,8 @@ export default function Dashboard() {
     }
     try {
       setAccount(previous => openSimPosition({ ...previous, trades: [...previous.trades] }, {
-        side, entry: e, stop: s, target: t, units: quantity,
+        side, instrument: symbol, thesis: thesis.trim(), modelConfidence,
+        entry: e, stop: s, target: t, units: quantity,
       }));
       setExitPrice(String(e));
       setTradeMessage("Virtual position opened. No broker order was sent.");
@@ -237,6 +268,9 @@ export default function Dashboard() {
           <div className="panelHead"><div><small>NEXSIM · VIRTUAL CAPITAL</small><h2>Practice the market</h2></div><span>SESSION SIMULATION</span></div>
           <div className="tradeBar" style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:"10px"}}>
             <label>Direction<select value={side} onChange={event => setSide(event.target.value as SimSide)} disabled={!!account.openPosition}><option value="LONG">Long</option><option value="SHORT">Short</option></select></label>
+            <label>Instrument<input maxLength={32} value={instrument} onChange={event => setInstrument(event.target.value)} disabled={!!account.openPosition}/></label>
+            <label style={{gridColumn:"1 / -1"}}>Trade thesis<input maxLength={500} value={thesis} onChange={event => setThesis(event.target.value)} placeholder="Why are you taking this practice trade?" disabled={!!account.openPosition}/></label>
+            <label>Model confidence (optional %)<input type="number" min="0" max="100" step="1" value={modelConfidence} onChange={event => setModelConfidence(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Entry price<input type="number" min="0.000001" step="any" value={entry} onChange={event => setEntry(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Stop price<input type="number" min="0.000001" step="any" value={stop} onChange={event => setStop(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Target price<input type="number" min="0.000001" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={!!account.openPosition}/></label>
@@ -246,7 +280,7 @@ export default function Dashboard() {
               <label>Manual exit price<input type="number" min="0.000001" step="any" value={exitPrice} onChange={event => setExitPrice(event.target.value)}/></label>
             ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch || !storageReady}>{storageReady ? "Open virtual position" : "Loading practice journal…"}</button></div>}
           </div>
-          {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
+          {account.openPosition && <div className="coachNote">Open {account.openPosition.instrument} · {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
           <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day while the dashboard is open. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
@@ -254,9 +288,9 @@ export default function Dashboard() {
             <h3>Recent practice trades</h3>
             <div style={{overflowX:"auto"}}>
               <table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}>
-                <thead><tr><th>Closed</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead>
+                <thead><tr><th>Closed</th><th>Instrument</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead>
                 <tbody>{account.trades.slice(-10).reverse().map(trade => <tr key={trade.id}>
-                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td>{trade.side}</td>
+                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td title={trade.thesis}>{trade.instrument}</td><td>{trade.side}</td>
                   <td>{trade.entry}</td><td>{trade.exit}</td>
                   <td>{money(trade.pnl)}</td><td>{trade.reason}</td>
                 </tr>)}</tbody>
