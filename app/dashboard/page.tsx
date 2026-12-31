@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   closeSimPosition,
   createSimAccount,
@@ -22,7 +22,25 @@ const money = (value: number) =>
 
 export default function Dashboard() {
   const [tab, setTab] = useState("Overview");
-  const [account, setAccount] = useState<SimAccount>(() => createSimAccount(100000));
+  const [account, setAccount] = useState<SimAccount>(() => {
+    if (typeof window === "undefined") return createSimAccount(100000);
+    try {
+      const saved = window.localStorage.getItem("nextradefinx:nexsim:v1");
+      if (!saved) return createSimAccount(100000);
+      const parsed = JSON.parse(saved) as SimAccount;
+      const valid = parsed && Number.isFinite(parsed.startingEquity) &&
+        Number.isFinite(parsed.equity) && Number.isFinite(parsed.peakEquity) &&
+        Number.isFinite(parsed.maxDrawdownPct) && Number.isFinite(parsed.dailyStartEquity) &&
+        Number.isFinite(parsed.dailyPnl) && Array.isArray(parsed.trades) &&
+        (parsed.openPosition === null || (
+          parsed.openPosition && ["LONG", "SHORT"].includes(parsed.openPosition.side) &&
+          [parsed.openPosition.entry, parsed.openPosition.stop, parsed.openPosition.target, parsed.openPosition.units].every(Number.isFinite)
+        ));
+      return valid ? parsed : createSimAccount(100000);
+    } catch {
+      return createSimAccount(100000);
+    }
+  });
   const [coachOpen, setCoachOpen] = useState(false);
   const [side, setSide] = useState<SimSide>("LONG");
   const [entry, setEntry] = useState("1800");
@@ -31,6 +49,14 @@ export default function Dashboard() {
   const [units, setUnits] = useState("1");
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("nextradefinx:nexsim:v1", JSON.stringify(account));
+    } catch {
+      setTradeMessage("This browser could not save the simulation locally. Your current session remains available until it is closed.");
+    }
+  }, [account]);
 
   const score = 78;
   const progress = 62;
@@ -154,7 +180,7 @@ export default function Dashboard() {
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. No live quotes, automatic stop/target triggers, broker orders or cross-device persistence are connected.</p>
+          <p className="simulationNote">Manual-price simulation only. This browser stores practice history locally; it is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
         </div>
 
