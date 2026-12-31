@@ -93,7 +93,7 @@ export default function Home(){
       <div style={{marginTop:24}}><a className="primaryCta" href="/markets/live">Open market displays →</a><p className="simulationNote">Exchange data availability and delays vary. The market display is not a guarantee of executable prices.</p></div>
     </section>
 
-    <section id="academy" className="academyBanner"><div><small>NEXLEARN ACADEMY</small><h2>Build skill before you put capital at risk.</h2><p>From market basics to technical analysis, fundamentals, psychology and risk discipline.</p></div><a href="/academy/seasoned-campaigners">Explore the Academy →</a></section>
+    <section id="academy" className="academyBanner"><div><small>NEXLEARN ACADEMY</small><h2>Build skill before you put capital at risk.</h2><p>From market structure to risk management, trading psychology and disciplined decision-making.</p></div><a href="/academy">Explore the Academy →</a></section>
 
     <section id="try" className="practiceSection">
       <div className="sectionIntro"><div><small>TRY THE EXPERIENCE</small><h2>Practice a decision — not a deposit.</h2></div><p>Clients can experience the workflow before any regulated real-money execution is considered.</p></div>
