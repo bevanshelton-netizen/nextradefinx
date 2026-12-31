@@ -100,3 +100,38 @@ export async function runOwnedModelChat(
     clearTimeout(timer);
   }
 }
+
+export type OwnedModelHealth =
+  | { status: "ready" }
+  | { status: "model-not-installed" }
+  | { status: "unavailable" };
+
+export async function checkOwnedModelRuntime(
+  config: OwnedModelConfig,
+  fetcher: OwnedModelFetch = fetch,
+  timeoutMs = 3_000,
+): Promise<OwnedModelHealth> {
+  const endpoint = config.endpoint.replace(/\/api\/chat$/, "/api/tags");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetcher(endpoint, {
+      method: "GET",
+      headers: config.token ? { authorization: `Bearer ${config.token}` } : {},
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!response.ok) return { status: "unavailable" };
+    const payload = await response.json() as { models?: Array<{ name?: unknown; model?: unknown }> };
+    const models = Array.isArray(payload.models) ? payload.models : [];
+    const installed = models.some(entry => {
+      const name = typeof entry.name === "string" ? entry.name : typeof entry.model === "string" ? entry.model : "";
+      return name === config.model || name.startsWith(config.model + ":");
+    });
+    return installed ? { status: "ready" } : { status: "model-not-installed" };
+  } catch {
+    return { status: "unavailable" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
