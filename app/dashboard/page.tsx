@@ -6,6 +6,7 @@ import {
   createSimAccount,
   isDailyKillSwitchTriggered,
   openSimPosition,
+  resetSimDay,
   type SimAccount,
   type SimSide,
 } from "@/lib/trading/nexsim";
@@ -22,25 +23,8 @@ const money = (value: number) =>
 
 export default function Dashboard() {
   const [tab, setTab] = useState("Overview");
-  const [account, setAccount] = useState<SimAccount>(() => {
-    if (typeof window === "undefined") return createSimAccount(100000);
-    try {
-      const saved = window.localStorage.getItem("nextradefinx:nexsim:v1");
-      if (!saved) return createSimAccount(100000);
-      const parsed = JSON.parse(saved) as SimAccount;
-      const valid = parsed && Number.isFinite(parsed.startingEquity) &&
-        Number.isFinite(parsed.equity) && Number.isFinite(parsed.peakEquity) &&
-        Number.isFinite(parsed.maxDrawdownPct) && Number.isFinite(parsed.dailyStartEquity) &&
-        Number.isFinite(parsed.dailyPnl) && Array.isArray(parsed.trades) &&
-        (parsed.openPosition === null || (
-          parsed.openPosition && ["LONG", "SHORT"].includes(parsed.openPosition.side) &&
-          [parsed.openPosition.entry, parsed.openPosition.stop, parsed.openPosition.target, parsed.openPosition.units].every(Number.isFinite)
-        ));
-      return valid ? parsed : createSimAccount(100000);
-    } catch {
-      return createSimAccount(100000);
-    }
-  });
+  const [account, setAccount] = useState<SimAccount>(() => createSimAccount(100000));
+  const [storageReady, setStorageReady] = useState(false);
   const [coachOpen, setCoachOpen] = useState(false);
   const [side, setSide] = useState<SimSide>("LONG");
   const [entry, setEntry] = useState("1800");
@@ -49,6 +33,66 @@ export default function Dashboard() {
   const [units, setUnits] = useState("1");
   const [exitPrice, setExitPrice] = useState("1800");
   const [tradeMessage, setTradeMessage] = useState("");
+
+  function isValidAccount(value: unknown): value is SimAccount {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as SimAccount;
+    return [candidate.startingEquity, candidate.equity, candidate.peakEquity,
+      candidate.maxDrawdownPct, candidate.dailyStartEquity, candidate.dailyPnl].every(Number.isFinite) &&
+      candidate.startingEquity > 0 && candidate.dailyStartEquity > 0 &&
+      Array.isArray(candidate.trades) &&
+      (candidate.openPosition === null || (
+        !!candidate.openPosition &&
+        ["LONG", "SHORT"].includes(candidate.openPosition.side) &&
+        [candidate.openPosition.entry, candidate.openPosition.stop,
+          candidate.openPosition.target, candidate.openPosition.units].every(Number.isFinite) &&
+        candidate.openPosition.entry > 0 && candidate.openPosition.stop > 0 &&
+        candidate.openPosition.target > 0 && candidate.openPosition.units > 0
+      )) &&
+      candidate.trades.every(trade => trade && typeof trade.id === "string" &&
+        ["LONG", "SHORT"].includes(trade.side) &&
+        [trade.entry, trade.exit, trade.units, trade.pnl].every(Number.isFinite) &&
+        ["TARGET", "STOP", "MANUAL"].includes(trade.reason));
+  }
+
+  function localDayKey() {
+    const now = new Date();
+    return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")].join("-");
+  }
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem("nextradefinx:nexsim:v1");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { version?: number; day?: string; account?: unknown } | SimAccount;
+        const storedAccount = "account" in parsed ? parsed.account : parsed;
+        const storedDay = "account" in parsed ? parsed.day : undefined;
+        if (isValidAccount(storedAccount)) {
+          setAccount(storedDay && storedDay !== localDayKey()
+            ? resetSimDay(storedAccount)
+            : storedAccount);
+        }
+      }
+    } catch {
+      setTradeMessage("Saved practice data could not be read. A fresh local simulation has been started.");
+    } finally {
+      setStorageReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!storageReady) return;
+    try {
+      window.localStorage.setItem("nextradefinx:nexsim:v1", JSON.stringify({
+        version: 1,
+        day: localDayKey(),
+        account,
+      }));
+    } catch {
+      setTradeMessage("This browser could not save the simulation locally. Your current session remains available until it is closed.");
+    }
+  }, [account, storageReady]);
 
   useEffect(() => {
     try {
@@ -118,8 +162,18 @@ export default function Dashboard() {
       return;
     }
     try {
-      setAccount(previous => closeSimPosition({ ...previous, trades: [...previous.trades] }, price, "MANUAL"));
-      setTradeMessage("Virtual position closed and recorded in this session.");
+      const position = account.openPosition;
+      const reason = position && (
+        position.side === "LONG"
+          ? price <= position.stop ? "STOP" : price >= position.target ? "TARGET" : "MANUAL"
+          : price >= position.stop ? "STOP" : price <= position.target ? "TARGET" : "MANUAL"
+      );
+      setAccount(previous => closeSimPosition(
+        { ...previous, trades: [...previous.trades] },
+        price,
+        reason || "MANUAL",
+      ));
+      setTradeMessage(`Virtual position closed (${reason || "MANUAL"}). Result saved in this browser only.`);
     } catch (error) {
       setTradeMessage(error instanceof Error ? error.message : "Unable to close virtual position.");
     }
@@ -180,8 +234,21 @@ export default function Dashboard() {
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. This browser stores practice history locally; it is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
+          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
+          {account.trades.length > 0 && <div className="tradeLedger">
+            <h3>Recent practice trades</h3>
+            <div style={{overflowX:"auto"}}>
+              <table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}>
+                <thead><tr><th>Closed</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead>
+                <tbody>{account.trades.slice(-10).reverse().map(trade => <tr key={trade.id}>
+                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td>{trade.side}</td>
+                  <td>{trade.entry}</td><td>{trade.exit}</td>
+                  <td>{money(trade.pnl)}</td><td>{trade.reason}</td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          </div>}
         </div>
 
         <div className="dashPanel scorePanel">
