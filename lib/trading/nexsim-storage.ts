@@ -23,7 +23,7 @@ function normalizePosition(value: unknown): SimPosition | null | undefined {
   if (value === null) return null;
   if (!record(value)) return undefined;
   const candidate = value;
-  const normalized = {
+  const normalized: Record<string, unknown> = {
     ...candidate,
     instrument: typeof candidate.instrument === "string" ? candidate.instrument : "UNSPECIFIED",
     thesis: typeof candidate.thesis === "string" ? candidate.thesis : "",
@@ -49,7 +49,7 @@ function normalizePosition(value: unknown): SimPosition | null | undefined {
 function normalizeTrade(value: unknown): SimTrade | undefined {
   if (!record(value)) return undefined;
   const candidate = value;
-  const normalized = {
+  const normalized: Record<string, unknown> = {
     ...candidate,
     instrument: typeof candidate.instrument === "string" ? candidate.instrument : "UNSPECIFIED",
     thesis: typeof candidate.thesis === "string" ? candidate.thesis : "",
