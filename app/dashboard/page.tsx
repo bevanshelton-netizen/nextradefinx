@@ -9,6 +9,7 @@ import {
   resetSimDay,
   type SimAccount,
   type SimSide,
+  type SimTrade,
 } from "@/lib/trading/nexsim";
 
 const lessons = [
@@ -80,13 +81,13 @@ export default function Dashboard() {
               ...storedAccount.openPosition,
               instrument: typeof storedAccount.openPosition.instrument === "string" ? storedAccount.openPosition.instrument : "UNSPECIFIED",
               thesis: typeof storedAccount.openPosition.thesis === "string" ? storedAccount.openPosition.thesis : "",
-              selfAssessedConfidence: typeof storedAccount.openPosition.selfAssessedConfidence === "number" ? storedAccount.openPosition.selfAssessedConfidence : typeof (storedAccount.openPosition as any).modelConfidence === "number" ? (storedAccount.openPosition as any).modelConfidence : null,
+              selfAssessedConfidence: typeof storedAccount.openPosition.selfAssessedConfidence === "number" ? storedAccount.openPosition.selfAssessedConfidence : typeof (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).modelConfidence === "number" ? (storedAccount.openPosition as NonNullable<SimAccount["openPosition"]> & { modelConfidence?: number }).modelConfidence : null,
             } : null,
             trades: storedAccount.trades.map(trade => ({
               ...trade,
               instrument: typeof trade.instrument === "string" ? trade.instrument : "UNSPECIFIED",
               thesis: typeof trade.thesis === "string" ? trade.thesis : "",
-              selfAssessedConfidence: typeof trade.selfAssessedConfidence === "number" ? trade.selfAssessedConfidence : typeof (trade as any).modelConfidence === "number" ? (trade as any).modelConfidence : null,
+              selfAssessedConfidence: typeof trade.selfAssessedConfidence === "number" ? trade.selfAssessedConfidence : typeof (trade as SimTrade & { modelConfidence?: number }).modelConfidence === "number" ? (trade as SimTrade & { modelConfidence?: number }).modelConfidence : null,
               stop: typeof trade.stop === "number" ? trade.stop : null,
               target: typeof trade.target === "number" ? trade.target : null,
               maxAdverseExcursion: typeof trade.maxAdverseExcursion === "number" ? trade.maxAdverseExcursion : null,
