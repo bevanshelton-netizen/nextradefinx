@@ -2,24 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type PredictionSide = "BULLISH" | "BEARISH" | "NEUTRAL";
-type PredictionStatus = "OPEN" | "TARGET_REACHED" | "INVALIDATED" | "EXPIRED";
-type Prediction = {
-  id: string;
-  instrument: string;
-  side: PredictionSide;
-  thesis: string;
-  referencePrice: number;
-  targetPrice: number | null;
-  invalidationPrice: number | null;
-  confidence: number | null;
-  horizon: string;
-  createdAt: string;
-  status: PredictionStatus;
-  resolvedAt: string | null;
-  resolutionPrice: number | null;
-  resolutionNotes: string;
-};
+import { isPrediction, type Prediction, type PredictionSide, type PredictionStatus } from "@/lib/predictions/ledger";
 
 const storeKey = "nextradefinx:prediction-ledger:v1";
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 5 }).format(value);
