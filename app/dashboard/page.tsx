@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import {
   closeSimPosition,
   createSimAccount,
@@ -117,6 +117,57 @@ export default function Dashboard() {
     () => score === null ? "ASSESSMENT NOT ACTIVE" : score >= 85 && trades >= 50 && drawdown <= 10 ? "FUNDING REVIEW" : "BUILD MORE EVIDENCE",
     [score, trades, drawdown],
   );
+
+  function exportPracticeBackup() {
+    const payload = {
+      schema: "nextradefinx.nexsim/v1",
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      day: journalDay || localDayKey(),
+      account,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `nextradefinx-practice-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setTradeMessage("A JSON backup of your browser-local practice account was exported.");
+  }
+
+  async function importPracticeBackup(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 5_000_000) {
+      setTradeMessage("The practice backup is too large. Imports are limited to 5 MB.");
+      return;
+    }
+    try {
+      const payload: unknown = JSON.parse(await file.text());
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        throw new Error("The file is not a valid NexTradeFinX practice backup.");
+      }
+      const backup = payload as Record<string, unknown>;
+      if (backup.schema !== "nextradefinx.nexsim/v1" || backup.version !== 1) {
+        throw new Error("The file is not a supported NexTradeFinX practice backup.");
+      }
+      const restored = parseSimAccount(backup.account);
+      if (!restored) throw new Error("The backup failed NexSim integrity checks and was not imported.");
+      const backupDay = typeof backup.day === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(backup.day)
+        ? backup.day
+        : localDayKey();
+      if (!window.confirm("Replace the current browser-local NexSim practice account with this validated backup? Export the current account first if you want to keep it.")) return;
+      setAccount(restored);
+      setJournalDay(backupDay);
+      setTradeMessage("Validated practice backup imported. The current browser-local account was replaced.");
+    } catch (error) {
+      setTradeMessage(error instanceof Error ? error.message : "The practice backup could not be imported.");
+    }
+  }
 
   function startPaperTrade() {
     const e = Number(entry);
@@ -252,7 +303,13 @@ export default function Dashboard() {
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.instrument} · {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser. Record the instrument, thesis and your confidence; maximum adverse/favourable excursion cannot be calculated without a price path and is left blank. Daily loss baseline resets on a new local calendar day while the dashboard is open. No live quotes or broker orders are connected.</p>
+          <div className="simulationNote" style={{display:"flex",flexWrap:"wrap",gap:"10px",alignItems:"center"}}>
+            <button type="button" className="goldBtn" onClick={exportPracticeBackup} disabled={!storageReady}>Export practice backup</button>
+            <label className="goldBtn" style={{display:"inline-flex",alignItems:"center",cursor:"pointer"}}>
+              Import validated backup<input type="file" accept="application/json,.json" onChange={importPracticeBackup} disabled={!storageReady} style={{display:"none"}}/>
+            </label>
+          </div>
+          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and can be exported as a JSON backup. Imported backups are validated before use and replace the current account only after confirmation. Browser-local records can still be edited or deleted and are not tamper-proof or synchronised across devices. Record the instrument, thesis and your confidence; maximum adverse/favourable excursion cannot be calculated without a price path and is left blank. Daily loss baseline resets on a new local calendar day while the dashboard is open. No live quotes or broker orders are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
           {account.trades.length > 0 && <div className="tradeLedger">
             <h3>Recent practice trades</h3>
