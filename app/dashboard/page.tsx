@@ -25,6 +25,8 @@ export default function Dashboard() {
   const [tab, setTab] = useState("Overview");
   const [account, setAccount] = useState<SimAccount>(() => createSimAccount(100000));
   const [storageReady, setStorageReady] = useState(false);
+  const [journalDay, setJournalDay] = useState("");
+  const [today, setToday] = useState("");
   const [coachOpen, setCoachOpen] = useState(false);
   const [side, setSide] = useState<SimSide>("LONG");
   const [entry, setEntry] = useState("1800");
@@ -73,9 +75,13 @@ export default function Dashboard() {
             ? resetSimDay(storedAccount)
             : storedAccount);
         }
+        setJournalDay(storedDay || localDayKey());
+      } else {
+        setJournalDay(localDayKey());
       }
     } catch {
       setTradeMessage("Saved practice data could not be read. A fresh local simulation has been started.");
+      setJournalDay(localDayKey());
     } finally {
       setStorageReady(true);
     }
@@ -83,16 +89,32 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (!storageReady) return;
+    setToday(localDayKey());
+    const interval = window.setInterval(() => setToday(localDayKey()), 60_000);
+    return () => window.clearInterval(interval);
+  }, [storageReady]);
+
+  useEffect(() => {
+    if (!storageReady || !today) return;
+    if (journalDay && journalDay !== today) {
+      setAccount(previous => resetSimDay({ ...previous, trades: [...previous.trades] }));
+      setTradeMessage("A new local calendar day has started. The NexSim daily loss baseline has been reset.");
+    }
+    if (journalDay !== today) setJournalDay(today);
+  }, [today, journalDay, storageReady]);
+
+  useEffect(() => {
+    if (!storageReady || !journalDay) return;
     try {
       window.localStorage.setItem("nextradefinx:nexsim:v1", JSON.stringify({
         version: 1,
-        day: localDayKey(),
+        day: journalDay,
         account,
       }));
     } catch {
       setTradeMessage("This browser could not save the simulation locally. Your current session remains available until it is closed.");
     }
-  }, [account, storageReady]);
+  }, [account, storageReady, journalDay]);
 
   const score = 78;
   const progress = 62;
@@ -226,7 +248,7 @@ export default function Dashboard() {
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
+          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day while the dashboard is open. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
           {account.trades.length > 0 && <div className="tradeLedger">
             <h3>Recent practice trades</h3>
