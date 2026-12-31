@@ -90,6 +90,7 @@ export default function Home(){
     <section id="markets" className="sectionBlock marketsSection">
       <div className="sectionIntro"><div><small>GLOBAL MARKET MAP</small><h2>Start in Africa. Think globally.</h2></div><p>Designed to give clients a clear view of where market intelligence can take them, with transparent simulation status.</p></div>
       <div className="marketGrid">{markets.map(([name,region,n])=><article key={name}><span>0{n}</span><h3>{name}</h3><p>{region}</p><b>MARKET EDUCATION</b></article>)}</div>
+      <div style={{marginTop:24}}><a className="primaryCta" href="/markets/live">Open market displays →</a><p className="simulationNote">Exchange data availability and delays vary. The market display is not a guarantee of executable prices.</p></div>
     </section>
 
     <section id="academy" className="academyBanner"><div><small>NEXLEARN ACADEMY</small><h2>Build skill before you put capital at risk.</h2><p>From market basics to technical analysis, fundamentals, psychology and risk discipline.</p></div><a href="/academy/seasoned-campaigners">Explore the Academy →</a></section>
