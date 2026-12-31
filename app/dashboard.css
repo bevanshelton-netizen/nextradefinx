@@ -21,3 +21,6 @@
 .lessonList>div{opacity:.68}
 
 #overview,#learn,#simulate,#coach,#score{scroll-margin-top:90px}
+
+.predictionLink{color:#d6ad55;border:1px solid #5b4928;border-radius:9px;padding:8px 10px;font-size:9px;font-weight:900;white-space:nowrap}.predictionLink:hover{background:#1b170f}
+@media(max-width:620px){.predictionLink{display:none}}
