@@ -137,6 +137,22 @@ export default function StrategyValidationPage() {
           <Metrics title="IN-SAMPLE · FIRST 70%" result={result.inSample}/>
           <Metrics title="OUT-OF-SAMPLE · FINAL 30%" result={result.outOfSample}/>
         </div>
+        <section className="strategyTradeLog">
+          <div className="strategyPanelHead"><small>OUT-OF-SAMPLE · TRADE AUDIT</small><span>{result.outOfSample.trades.length.toLocaleString()} TRADES · LATEST 100 SHOWN</span></div>
+          {result.outOfSample.trades.length === 0 ? <p className="strategyHint">No positions were opened in the out-of-sample period. This is a valid test result, not a reason to loosen risk settings automatically.</p> : (
+            <div className="strategyTableScroll">
+              <table>
+                <thead><tr><th>Opened</th><th>Closed</th><th>Side</th><th>Entry</th><th>Exit</th><th>Units</th><th>P/L</th><th>Reason</th></tr></thead>
+                <tbody>{result.outOfSample.trades.slice(-100).reverse().map((trade,index)=><tr key={`${trade.openedAt}-${index}`}>
+                  <td>{new Date(trade.openedAt).toLocaleString()}</td>
+                  <td>{new Date(trade.closedAt).toLocaleString()}</td>
+                  <td>{trade.side}</td><td>{trade.entry.toFixed(5)}</td><td>{trade.exit.toFixed(5)}</td>
+                  <td>{trade.units.toFixed(4)}</td><td>{money(trade.pnl)}</td><td>{trade.reason}</td>
+                </tr>)}</tbody>
+              </table>
+            </div>
+          )}
+        </section>
         <section className="strategyWarnings">
           <b>Read the result carefully</b>
           <ul>{result.warnings.map(warning=><li key={warning}>{warning}</li>)}</ul>
