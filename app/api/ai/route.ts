@@ -27,6 +27,11 @@ function consumeRateLimit(clientHash: string, now = Date.now()) {
     for (const [key, value] of rateBuckets) {
       if (value.resetAt <= now) rateBuckets.delete(key);
     }
+    while (rateBuckets.size > 10_000) {
+      const oldest = rateBuckets.keys().next().value;
+      if (!oldest) break;
+      rateBuckets.delete(oldest);
+    }
   }
   bucket.count += 1;
   return {
