@@ -13,10 +13,10 @@ import {
 } from "@/lib/trading/nexsim";
 
 const lessons = [
-  ["01", "Seasoned Campaigners", "Study thesis, entry, risk, invalidation, exit and review", "AVAILABLE"],
-  ["02", "Market Foundations", "Understand instruments, exchanges and orders", "PLANNED"],
-  ["03", "Risk Management", "Position sizing, stops and drawdown", "PLANNED"],
-  ["04", "Trading Psychology", "Discipline, patience and process", "PLANNED"],
+  ["01", "Market Foundations", "Understand instruments, exchanges and orders", "AVAILABLE", "/academy/market-foundations"],
+  ["02", "Risk Management", "Position sizing, stops and drawdown", "AVAILABLE", "/academy/risk-management"],
+  ["03", "Trading Psychology", "Discipline, patience and process", "AVAILABLE", "/academy/trading-psychology"],
+  ["04", "Seasoned Campaigners", "Study thesis, entry, risk, invalidation, exit and review", "AVAILABLE", "/academy/seasoned-campaigners"],
 ];
 
 const money = (value: number) =>
@@ -251,8 +251,8 @@ export default function Dashboard() {
 
       <section className="dashGrid">
         <div id="learn" className="dashPanel learningPanel">
-          <div className="panelHead"><div><small>NEXLEARN · CURRICULUM PREVIEW</small><h2>Learning path</h2></div><span>1 COURSE AVAILABLE</span></div>
-          <div className="lessonList">{lessons.map(([n,title,desc,state]) => state === "AVAILABLE" ? <a key={n} href="/academy/seasoned-campaigners"><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></a> : <div key={n}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></div>)}</div>
+          <div className="panelHead"><div><small>NEXLEARN · CURRICULUM PREVIEW</small><h2>Learning path</h2></div><span>4 COURSES AVAILABLE</span></div>
+          <div className="lessonList">{lessons.map(([n,title,desc,state,href]) => state === "AVAILABLE" ? <a key={n} href={href}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></a> : <div key={n}><i>{n}</i><div><b>{title}</b><p>{desc}</p></div><em>{state}</em></div>)}</div>
         </div>
 
         <div id="coach" className="dashPanel coachPanel">
