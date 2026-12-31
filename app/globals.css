@@ -96,3 +96,5 @@
 .predictionResolved p{margin:8px 0 0;line-height:1.5}
 .predictionFoot{margin-top:28px!important;padding:18px 0!important;border-top:1px solid var(--line)!important;color:#778a94;font-size:10px;line-height:1.6;display:block!important;background:transparent!important}
 @media(max-width:680px){.predictionHero{padding:55px 0 25px}.predictionStats{grid-template-columns:repeat(2,1fr)}.predictionFields,.predictionResolve{grid-template-columns:1fr}.predictionWide,.predictionResolve>div{grid-column:1}.predictionForm,.predictionList{padding:17px}.predictionSectionHead{align-items:flex-start;flex-direction:column}.predictionTop{font-size:9px}.predictionTop span{display:none}}
+
+.predictionResolve button:disabled{opacity:.35;cursor:not-allowed}
