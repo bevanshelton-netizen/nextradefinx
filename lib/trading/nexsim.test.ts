@@ -104,3 +104,27 @@ test("resets the daily loss baseline without deleting trade history", () => {
   assert.equal(account.dailyPnl, 0);
   assert.equal(account.trades.length, 1);
 });
+
+test("requires exit-price evidence before labeling a target or stop outcome", () => {
+  const account = createSimAccount();
+  openSimPosition(account, longPosition);
+  assert.throws(() => closeSimPosition(account, 115, "TARGET"), /at or beyond the target/);
+  assert.throws(() => closeSimPosition(account, 95, "STOP"), /at or beyond the stop/);
+  closeSimPosition(account, 120, "TARGET");
+  assert.equal(account.trades[0].reason, "TARGET");
+});
+
+test("validates short target and stop outcome direction", () => {
+  const account = createSimAccount();
+  openSimPosition(account, {
+    ...longPosition,
+    side: "SHORT",
+    entry: 100,
+    target: 80,
+    stop: 110,
+  });
+  assert.throws(() => closeSimPosition(account, 85, "TARGET"), /at or beyond the target/);
+  assert.throws(() => closeSimPosition(account, 105, "STOP"), /at or beyond the stop/);
+  closeSimPosition(account, 80, "TARGET");
+  assert.equal(account.trades[0].reason, "TARGET");
+});
