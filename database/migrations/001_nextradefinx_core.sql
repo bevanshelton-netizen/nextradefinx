@@ -101,6 +101,28 @@ CREATE TABLE IF NOT EXISTS nextradefinx.risk_events (
 CREATE INDEX IF NOT EXISTS risk_events_account_time_idx
   ON nextradefinx.risk_events(account_id, occurred_at DESC);
 
+CREATE TABLE IF NOT EXISTS nextradefinx.predictions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_subject text NOT NULL,
+  instrument text NOT NULL,
+  side text NOT NULL CHECK (side IN ('BULLISH', 'BEARISH', 'NEUTRAL')),
+  thesis text NOT NULL CHECK (length(thesis) BETWEEN 8 AND 500),
+  reference_price numeric(20, 8) NOT NULL CHECK (reference_price > 0),
+  target_price numeric(20, 8) CHECK (target_price IS NULL OR target_price > 0),
+  invalidation_price numeric(20, 8) CHECK (invalidation_price IS NULL OR invalidation_price > 0),
+  self_assessed_confidence numeric(6, 5) CHECK (self_assessed_confidence BETWEEN 0 AND 1),
+  horizon text NOT NULL,
+  status text NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN', 'TARGET_REACHED', 'INVALIDATED', 'EXPIRED')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,
+  resolution_price numeric(20, 8) CHECK (resolution_price IS NULL OR resolution_price > 0),
+  resolution_notes text NOT NULL DEFAULT '' CHECK (length(resolution_notes) <= 500),
+  CHECK ((status = 'OPEN' AND resolved_at IS NULL) OR (status <> 'OPEN' AND resolved_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS predictions_owner_created_idx
+  ON nextradefinx.predictions(owner_subject, created_at DESC);
+
 CREATE TABLE IF NOT EXISTS nextradefinx.strategy_validation_runs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_subject text NOT NULL,
@@ -124,7 +146,7 @@ DECLARE
   table_name text;
 BEGIN
   FOREACH table_name IN ARRAY ARRAY[
-    'paper_accounts', 'paper_positions', 'paper_trades', 'risk_events',
+    'paper_accounts', 'paper_positions', 'paper_trades', 'risk_events', 'predictions',
     'strategy_validation_runs'
   ] LOOP
     EXECUTE format('ALTER TABLE nextradefinx.%I ENABLE ROW LEVEL SECURITY', table_name);
@@ -166,6 +188,10 @@ CREATE POLICY risk_events_owner_policy ON nextradefinx.risk_events
     SELECT 1 FROM nextradefinx.paper_accounts a
     WHERE a.id = account_id AND a.owner_subject = nextradefinx.current_user_subject()
   ));
+
+CREATE POLICY predictions_owner_policy ON nextradefinx.predictions
+  USING (owner_subject = nextradefinx.current_user_subject())
+  WITH CHECK (owner_subject = nextradefinx.current_user_subject());
 
 CREATE POLICY validation_runs_owner_policy ON nextradefinx.strategy_validation_runs
   USING (owner_subject = nextradefinx.current_user_subject())
