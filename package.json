@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test lib/trading/nexsim.test.ts lib/trading/nexsim-storage.test.ts lib/predictions/ledger.test.ts"
+    "test": "node --experimental-strip-types --test lib/trading/nexsim.test.ts lib/trading/nexsim-storage.test.ts lib/predictions/ledger.test.ts lib/trading/csv-candles.test.ts"
   },
   "dependencies": {
     "ai": "7.0.100",

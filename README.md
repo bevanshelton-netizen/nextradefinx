@@ -5,11 +5,12 @@
 ## Product modules
 
 - **NexAI** — multilingual financial education and general market-intelligence assistant. Inference prefers the IZAKHONO-owned Ollama-compatible runtime; external AI fallback is disabled unless explicitly enabled with `NEXAI_ALLOW_EXTERNAL_FALLBACK=true`. It must not invent live prices, news or portfolio facts.
-- **Market Lab** — market displays through TradingView widgets. Availability, exchange licensing and delays vary; the widgets are not a guaranteed executable quote feed.
+- **Market Lab** — market displays through TradingView widgets, plus the Strategy Research Lab for local OHLC CSV import and chronological in-sample/out-of-sample testing. Availability, exchange licensing and delays vary; widgets are not a guaranteed executable quote feed.
 - **NexLearn** — four self-study courses: Market Foundations, Risk Management, Trading Psychology and Seasoned Campaigners.
 - **NexSim** — manual-price paper trading with virtual capital, directional stop/target and outcome validation, a 0.25% per-trade planned-risk ceiling, a 2% daily loss gate and a browser-local journal with validated JSON backup import/export.
 - **Prediction Ledger** — browser-local manual recording and review of directional market views. It does not generate signals or automatically verify outcomes.
 - **NexRisk** — risk-first controls embedded in the practice workflow.
+- **Strategy Research Lab** — runs the existing EMA/ATR paper strategy against user-supplied OHLC candles, with separate 70% in-sample and 30% out-of-sample metrics. It is historical research only and does not submit orders.
 
 ## Local development
 
