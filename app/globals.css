@@ -103,3 +103,5 @@
 @media(max-width:680px){.predictionTools{width:100%;justify-content:space-between}}
 
 .predictionImport{position:relative;display:inline-flex;align-items:center;border:1px solid #3b4d57;border-radius:8px;padding:8px 10px;background:#11232e;color:#e9eef0;font-size:9px;font-weight:800;cursor:pointer}.predictionImport input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.predictionImport:has(input:disabled){opacity:.4;cursor:not-allowed}
+
+.predictionImport:focus-within{outline:2px solid #d6ad55;outline-offset:2px}
