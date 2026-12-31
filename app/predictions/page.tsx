@@ -222,7 +222,7 @@ export default function PredictionLedgerPage() {
             {item.status === "OPEN" ? <div className="predictionResolve">
               <label>Observed price (required except for expiry)<input type="number" min="0" step="any" value={resolutionPrices[item.id] || ""} onChange={e=>setResolutionPrices(previous=>({...previous,[item.id]:e.target.value}))}/></label>
               <label>Review note<input maxLength={500} value={resolutionNotes[item.id] || ""} onChange={e=>setResolutionNotes(previous=>({...previous,[item.id]:e.target.value}))} placeholder="What happened?"/></label>
-              <div><button onClick={()=>resolvePrediction(item.id,"TARGET_REACHED")}>Target reached</button><button onClick={()=>resolvePrediction(item.id,"INVALIDATED")}>Invalidated</button><button onClick={()=>resolvePrediction(item.id,"EXPIRED")}>Expired / no outcome</button></div>
+              <div><button disabled={item.side === "NEUTRAL" || item.targetPrice === null} onClick={()=>resolvePrediction(item.id,"TARGET_REACHED")}>Target reached</button><button disabled={item.side === "NEUTRAL" || item.invalidationPrice === null} onClick={()=>resolvePrediction(item.id,"INVALIDATED")}>Invalidated</button><button onClick={()=>resolvePrediction(item.id,"EXPIRED")}>Expired / no outcome</button></div>
             </div> : <div className="predictionResolved"><span>Resolved {item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : ""}</span><b>Observed price: {item.resolutionPrice === null ? "—" : money(item.resolutionPrice)}</b><p>{item.resolutionNotes}</p></div>}
           </article>
         ))}
