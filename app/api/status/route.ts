@@ -1,14 +1,21 @@
 export async function GET() {
   return Response.json({
     product: "NexAI Global Markets",
-    status: "public-beta",
-    webApp: "live",
-    aiEndpoint: "deployed",
+    status: "controlled-validation",
+    webApp: "deployment-recorded-unverified",
+    aiEndpoint: "configured-unverified",
     simulation: true,
     marketDisplay: "TradingView widget feed; real-time where available, delayed where exchange rules require",
     directLiveMarketData: false,
     liveExecution: false,
     executionGate: "broker + jurisdiction + KYC/AML + market-data approval required",
+    readiness: {
+      deploymentHealth: "not-runtime-verified",
+      aiProviderConnectivity: "not-runtime-verified",
+      persistentTradingStorage: "not-verified",
+      ownedInfrastructure: "not-verified",
+      repositorySecurity: "public-repository-security-hold"
+    },
     version: "1.0.0"
   }, {
     headers: { "Cache-Control": "no-store" }
