@@ -10,7 +10,7 @@ import {
   type SimAccount,
   type SimSide,
 } from "@/lib/trading/nexsim";
-import { parseSimAccount } from "@/lib/trading/nexsim-storage";
+import { parseSimBackup, parseSimAccount } from "@/lib/trading/nexsim-storage";
 
 const lessons = [
   ["01", "Market Foundations", "Understand instruments, exchanges and orders", "AVAILABLE", "/academy/market-foundations"],
@@ -148,18 +148,7 @@ export default function Dashboard() {
     }
     try {
       const payload: unknown = JSON.parse(await file.text());
-      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-        throw new Error("The file is not a valid NexTradeFinX practice backup.");
-      }
-      const backup = payload as Record<string, unknown>;
-      if (backup.schema !== "nextradefinx.nexsim/v1" || backup.version !== 1) {
-        throw new Error("The file is not a supported NexTradeFinX practice backup.");
-      }
-      const restored = parseSimAccount(backup.account);
-      if (!restored) throw new Error("The backup failed NexSim integrity checks and was not imported.");
-      const backupDay = typeof backup.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(backup.day)
-        ? backup.day
-        : localDayKey();
+      const { account: restored, day: backupDay } = parseSimBackup(payload);
       if (!window.confirm("Replace the current browser-local NexSim practice account with this validated backup? Export the current account first if you want to keep it.")) return;
       setAccount(restored);
       setJournalDay(backupDay);
