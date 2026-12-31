@@ -12,7 +12,11 @@
 - **NexRisk** — risk-first controls embedded in the practice workflow.
 - **Strategy Research Lab** — runs the existing EMA/ATR paper strategy against user-supplied OHLC candles, with separate 70% in-sample and 30% out-of-sample metrics. It is historical research only and does not submit orders.
 
-## IZAKHONO-owned runtime\n\nThe application is configured for portable Next.js standalone output and standard Node.js hosting. It has no Vercel deployment or AI Gateway dependency. Use the owned deployment scripts under `ops/` and `scripts/` only after the separate NODE01 runtime binding, secrets, model service, database, backup and ingress checks have been verified.\n\n## Local development
+## IZAKHONO-owned runtime
+
+The application is configured for portable Next.js standalone output and standard Node.js hosting. It has no Vercel deployment or AI Gateway dependency. Use the owned deployment scripts under `ops/` and `scripts/` only after the separate NODE01 runtime binding, secrets, model service, database, backup and ingress checks have been verified.
+
+## Local development
 
 Requirements: Node.js 22.x.
 
