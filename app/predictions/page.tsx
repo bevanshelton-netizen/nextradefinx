@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 
-import { isPrediction, type Prediction, type PredictionSide, type PredictionStatus } from "@/lib/predictions/ledger";
+import { isPrediction, parsePredictionBackup, type Prediction, type PredictionSide, type PredictionStatus } from "@/lib/predictions/ledger";
 
 const storeKey = "nextradefinx:prediction-ledger:v1";
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 5 }).format(value);
@@ -59,20 +59,11 @@ export default function PredictionLedgerPage() {
       return;
     }
     try {
-      const parsed: unknown = JSON.parse(await file.text());
-      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Invalid backup format.");
-      const backup = parsed as { schema?: unknown; records?: unknown };
-      if (backup.schema !== "nextradefinx.prediction-ledger/v1" ||
-          !Array.isArray(backup.records) || backup.records.length > 5_000 ||
-          !backup.records.every(isPrediction)) {
-        throw new Error("The file is not a valid NexTradeFinX prediction backup.");
-      }
-      const ids = backup.records.map(record => record.id);
-      if (new Set(ids).size !== ids.length) throw new Error("The backup contains duplicate record identifiers.");
+      const records = parsePredictionBackup(JSON.parse(await file.text()));
       const existingIds = new Set(predictions.map(record => record.id));
-      const newRecords = backup.records.filter(record => !existingIds.has(record.id));
+      const newRecords = records.filter(record => !existingIds.has(record.id));
       setPredictions(previous => [...newRecords, ...previous]);
-      setMessage(`Imported ${newRecords.length} new records; skipped ${backup.records.length - newRecords.length} duplicates.`);
+      setMessage(`Imported ${newRecords.length} new records; skipped ${records.length - newRecords.length} duplicates.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The backup could not be imported.");
     }
