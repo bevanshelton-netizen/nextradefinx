@@ -103,6 +103,6 @@ export default function Home(){
 
     <section className="finalCta"><div className="finalOrb"><Icon type="globe"/></div><small>THE NEXTRADEFINX PROMISE</small><h2>Make the market easier to understand.</h2><p>Learn. Ask. Analyse. Practise. Risk-check. Decide.</p><a className="primaryCta" href="#top">Enter NexTradeFinX →</a></section>
 
-    <footer><div><strong>NEXTRADEFINX</strong><span>AI TRADING INTELLIGENCE</span></div><p>Built in Africa for the world.</p><div className="footerLinks"><a href="#platform">Platform</a><a href="#intelligence">NexAI</a><a href="#academy">Academy</a><a href="#security">Security</a></div><small>Educational and informational platform. Trading and investment involve risk. Real-money execution is subject to applicable law, licensing and approved partner controls.</small></footer>
+    <footer><div><strong>NEXTRADEFINX</strong><span>AI TRADING INTELLIGENCE</span></div><p>Built in Africa for the world.</p><div className="footerLinks"><a href="#platform">Platform</a><a href="#intelligence">NexAI</a><a href="#academy">Academy</a><a href="#security">Security</a><a href="/legal/risk-disclosure">Risk disclosure</a><a href="/legal/data-notice">Data handling</a></div><small>Educational and informational platform. Trading and investment involve risk. Real-money execution is subject to applicable law, licensing and approved partner controls.</small></footer>
   </main>
 }
