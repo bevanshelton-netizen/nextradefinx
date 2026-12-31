@@ -59,6 +59,17 @@ export default function Dashboard() {
       setTradeMessage("For a short position, the target must be below entry and the stop above entry.");
       return;
     }
+    const plannedRisk = Math.abs(e - s) * quantity;
+    const maxTradeRisk = account.equity * 0.0025;
+    const remainingDailyLossBudget = Math.max(0, account.dailyStartEquity * 0.02 + account.dailyPnl);
+    if (plannedRisk > maxTradeRisk) {
+      setTradeMessage(`Planned loss at the stop is ${money(plannedRisk)}. Reduce units to keep simulated trade risk at or below 0.25% of equity (${money(maxTradeRisk)}).`);
+      return;
+    }
+    if (plannedRisk > remainingDailyLossBudget) {
+      setTradeMessage("Planned stop risk exceeds the remaining 2% daily loss budget.");
+      return;
+    }
     if (killSwitch) {
       setTradeMessage("Daily loss limit reached. New simulation positions are blocked until the simulation day is reset.");
       return;
@@ -136,6 +147,7 @@ export default function Dashboard() {
             <label>Stop price<input type="number" min="0.000001" step="any" value={stop} onChange={event => setStop(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Target price<input type="number" min="0.000001" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Units<input type="number" min="0.000001" step="any" value={units} onChange={event => setUnits(event.target.value)} disabled={!!account.openPosition}/></label>
+            <div className="simulationNote" style={{alignSelf:"end"}}>Maximum planned stop risk: 0.25% of virtual equity ({money(account.equity * 0.0025)}).</div>
             {account.openPosition ? (
               <label>Manual exit price<input type="number" min="0.000001" step="any" value={exitPrice} onChange={event => setExitPrice(event.target.value)}/></label>
             ) : <div style={{alignSelf:"end"}}><button className="goldBtn" onClick={startPaperTrade} disabled={killSwitch}>Open virtual position</button></div>}
