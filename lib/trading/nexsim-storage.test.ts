@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSimAccount, openSimPosition, closeSimPosition } from "./nexsim.ts";
-import { parseSimAccount } from "./nexsim-storage.ts";
+import { parseSimAccount, parseSimBackup } from "./nexsim-storage.ts";
 
 function sample() {
   const account = createSimAccount(100_000);
