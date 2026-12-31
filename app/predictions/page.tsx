@@ -69,8 +69,10 @@ export default function PredictionLedgerPage() {
       }
       const ids = backup.records.map(record => record.id);
       if (new Set(ids).size !== ids.length) throw new Error("The backup contains duplicate record identifiers.");
-      setPredictions(backup.records);
-      setMessage(`Imported ${backup.records.length} validated records into this browser. The import replaces the current local ledger.`);
+      const existingIds = new Set(predictions.map(record => record.id));
+      const newRecords = backup.records.filter(record => !existingIds.has(record.id));
+      setPredictions(previous => [...newRecords, ...previous]);
+      setMessage(`Imported ${newRecords.length} new records; skipped ${backup.records.length - newRecords.length} duplicates.`);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The backup could not be imported.");
     }
@@ -227,7 +229,7 @@ export default function PredictionLedgerPage() {
       </section>
 
       <section className="predictionList">
-        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><label className="predictionImport">Import JSON backup<input type="file" accept="application/json,.json" onChange={importLedger} disabled={!ready}/></label><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
+        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><label className="predictionImport">Import JSON backup<input type="file" accept="application/json,.json" aria-label="Import a NexTradeFinX prediction backup" onChange={importLedger} disabled={!ready}/></label><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
         {predictions.length === 0 ? <p className="predictionEmpty">No predictions recorded yet. Start with a clear thesis, a reference price and an invalidation condition.</p> : predictions.map(item => (
           <article className="predictionCard" key={item.id}>
             <div className="predictionCardHead"><div><small>{item.instrument} · {item.horizon}</small><h3>{item.side}</h3></div><span className={item.status === "OPEN" ? "predictionOpen" : "predictionClosed"}>{item.status.replaceAll("_"," ")}</span></div>
