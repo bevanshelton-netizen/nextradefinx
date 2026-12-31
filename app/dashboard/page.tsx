@@ -230,6 +230,7 @@ export default function Dashboard() {
       <header className="dashTop">
         <a href="/" className="dashBrand"><span>N</span><div><strong>NEXTRADE<span>FINX</span></strong><small>TRADER WORKSPACE</small></div></a>
         <nav>{["Overview", "Learn", "Simulate", "Coach", "Score"].map(item => <button key={item} className={tab === item ? "active" : ""} onClick={() => { setTab(item); document.getElementById(item.toLowerCase())?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{item}</button>)}</nav>
+        <a href="/predictions" className="predictionLink">Prediction Ledger</a>
         <div className="status"><i/> SIMULATION ONLY</div>
       </header>
 
