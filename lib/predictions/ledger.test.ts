@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isPrediction, type Prediction } from "./ledger.ts";
+import { isPrediction, parsePredictionBackup, type Prediction } from "./ledger.ts";
 
 const base: Prediction = {
   id: "prediction-123-0",
@@ -57,4 +57,16 @@ test("accepts expired records without an observed price", () => {
 test("rejects unresolved records with resolution metadata", () => {
   assert.equal(isPrediction({ ...base, resolutionNotes: "stale" }), false);
   assert.equal(isPrediction({ ...base, resolvedAt: "2026-12-31T12:00:00Z" }), false);
+});
+
+test("parses a valid portable prediction backup", () => {
+  const records = parsePredictionBackup({ schema: "nextradefinx.prediction-ledger/v1", records: [base] });
+  assert.deepEqual(records, [base]);
+});
+
+test("rejects malformed, duplicate and oversized prediction backups", () => {
+  assert.throws(() => parsePredictionBackup({ schema: "other/v1", records: [base] }), /not a NexTradeFinX/);
+  assert.throws(() => parsePredictionBackup({ schema: "nextradefinx.prediction-ledger/v1", records: [{ ...base, referencePrice: 0 }] }), /invalid or unsupported/);
+  assert.throws(() => parsePredictionBackup({ schema: "nextradefinx.prediction-ledger/v1", records: [base, base] }), /duplicate/);
+  assert.throws(() => parsePredictionBackup({ schema: "nextradefinx.prediction-ledger/v1", records: Array(5001).fill(base) }), /5,000/);
 });

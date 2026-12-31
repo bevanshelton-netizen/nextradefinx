@@ -62,3 +62,24 @@ export function isPrediction(value: unknown): value is Prediction {
   if (invalidation === null) return false;
   return side === "BULLISH" ? price <= invalidation : price >= invalidation;
 }
+
+export function parsePredictionBackup(value: unknown): Prediction[] {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Invalid backup format.");
+  }
+  const backup = value as Record<string, unknown>;
+  if (backup.schema !== "nextradefinx.prediction-ledger/v1" || !Array.isArray(backup.records)) {
+    throw new Error("The file is not a NexTradeFinX prediction backup.");
+  }
+  if (backup.records.length > 5_000) {
+    throw new Error("A prediction backup may contain no more than 5,000 records.");
+  }
+  if (!backup.records.every(isPrediction)) {
+    throw new Error("The backup contains invalid or unsupported prediction records.");
+  }
+  const ids = backup.records.map(record => record.id);
+  if (new Set(ids).size !== ids.length) {
+    throw new Error("The backup contains duplicate record identifiers.");
+  }
+  return backup.records;
+}
