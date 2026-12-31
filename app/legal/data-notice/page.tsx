@@ -15,7 +15,7 @@ export default function DataNoticePage() {
 
       <section>
         <h2>Practice journal</h2>
-        <p>The current NexSim practice journal is saved in your browser's local storage. It is not synchronised to a server, does not create a verified customer account and may be lost if browser storage is cleared. Avoid using a shared or public device for private practice notes.</p>
+        <p>The current NexSim practice journal is saved in your browser's local storage. It is not synchronised to a server, does not create a verified customer account, and can be edited or lost if browser storage is changed or cleared. Avoid using a shared or public device for private practice notes.</p>
       </section>
       <section>
         <h2>NexAI prompts</h2>
