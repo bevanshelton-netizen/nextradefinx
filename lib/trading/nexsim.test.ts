@@ -12,7 +12,7 @@ const longPosition = {
   side: "LONG" as const,
   instrument: "JSE:TOP40",
   thesis: "Trend continuation after confirmation",
-  modelConfidence: 0.75,
+  selfAssessedConfidence: 0.75,
   entry: 100,
   stop: 90,
   target: 120,
@@ -32,7 +32,7 @@ test("opens a valid long position and records its thesis", () => {
   openSimPosition(account, longPosition);
   assert.equal(account.openPosition?.instrument, "JSE:TOP40");
   assert.equal(account.openPosition?.thesis, longPosition.thesis);
-  assert.equal(account.openPosition?.modelConfidence, 0.75);
+  assert.equal(account.openPosition?.selfAssessedConfidence, 0.75);
 });
 
 test("enforces the per-trade risk budget in the engine", () => {
@@ -85,7 +85,7 @@ test("resets the daily loss baseline without deleting trade history", () => {
     side: "LONG",
     instrument: "JSE:TOP40",
     thesis: "Historical practice record",
-    modelConfidence: null,
+    selfAssessedConfidence: null,
     entry: 100,
     exit: 99,
     stop: 90,
