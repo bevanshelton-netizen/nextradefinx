@@ -93,3 +93,16 @@ test("rejects unsupported, malformed and impossible practice backup envelopes", 
   assert.throws(() => parseSimBackup({ schema: "nextradefinx.nexsim/v1", version: 1, day: "2026-99-99", account }), /invalid practice-day/);
   assert.throws(() => parseSimBackup({ schema: "nextradefinx.nexsim/v1", version: 1, day: "2026-12-31", account: { ...account, equity: -1 } }), /integrity checks/);
 });
+
+test("rejects journal P/L that does not match entry, exit, side and units", () => {
+  const account = sample();
+  closeSimPosition(account, 110, "MANUAL", new Date("2026-12-31T11:00:00Z"));
+  assert.equal(parseSimAccount({ ...account, trades: [{ ...account.trades[0], pnl: 999 }] }), null);
+});
+
+test("rejects duplicate journal IDs and under-reported current drawdown", () => {
+  const account = sample();
+  closeSimPosition(account, 90, "STOP", new Date("2026-12-31T11:00:00Z"));
+  assert.equal(parseSimAccount({ ...account, trades: [account.trades[0], account.trades[0]] }), null);
+  assert.equal(parseSimAccount({ ...account, maxDrawdownPct: 0 }), null);
+});

@@ -76,6 +76,18 @@ function normalizeTrade(value: unknown): SimTrade | undefined {
     !reasons.has(normalized.reason as SimTrade["reason"]) ||
     !validDate(normalized.openedAt) || !validDate(normalized.closedAt)
   ) return undefined;
+
+  const side = normalized.side as SimSide;
+  const entry = normalized.entry as number;
+  const exit = normalized.exit as number;
+  const units = normalized.units as number;
+  const pnl = normalized.pnl as number;
+  const stop = normalized.stop as number | null;
+  const target = normalized.target as number | null;
+  const expectedPnl = (exit - entry) * units * (side === "LONG" ? 1 : -1);
+  if (!Number.isFinite(expectedPnl) || Math.abs(expectedPnl - pnl) > 0.000001) return undefined;
+  if (side === "LONG" && ((stop !== null && stop >= entry) || (target !== null && target <= entry))) return undefined;
+  if (side === "SHORT" && ((target !== null && target >= entry) || (stop !== null && stop <= entry))) return undefined;
   return normalized as unknown as SimTrade;
 }
 
@@ -107,10 +119,17 @@ export function parseSimAccount(value: unknown): SimAccount | null {
     !Array.isArray(candidate.trades)
   ) return null;
 
+  if (candidate.trades.length > 10_000) return null;
   const openPosition = normalizePosition(candidate.openPosition);
   if (openPosition === undefined) return null;
   const trades = candidate.trades.map(normalizeTrade);
   if (trades.some(trade => trade === undefined)) return null;
+  const validTrades = trades as SimTrade[];
+  const tradeIds = validTrades.map(trade => trade.id);
+  if (new Set(tradeIds).size !== tradeIds.length) return null;
+  if (openPosition && tradeIds.includes(openPosition.id)) return null;
+  const currentDrawdown = peakEquity === 0 ? 0 : ((peakEquity - equity) / peakEquity) * 100;
+  if (maxDrawdownPct + 0.000001 < currentDrawdown) return null;
 
   return {
     startingEquity,
@@ -120,7 +139,7 @@ export function parseSimAccount(value: unknown): SimAccount | null {
     dailyStartEquity,
     dailyPnl,
     openPosition,
-    trades: trades as SimTrade[],
+    trades: validTrades,
   };
 }
 
