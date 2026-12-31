@@ -22,3 +22,19 @@ The SQL migration in `migrations/001_nextradefinx_core.sql` defines the initial 
 6. Replace browser-local NexSim storage only after the server-side path passes these tests.
 
 Until then, the dashboard correctly labels its practice journal as browser-local and non-synchronised.
+
+## Least-privilege runtime grants
+
+After creating a dedicated non-owner role in the private database, grant only the required access. Replace the role identifier below with the actual role created by IZAKHONO's provisioning process; do not use a superuser, schema owner or `BYPASSRLS` role.
+
+```sql
+GRANT USAGE ON SCHEMA nextradefinx TO nextradefinx_app;
+GRANT SELECT, INSERT, UPDATE ON nextradefinx.paper_accounts TO nextradefinx_app;
+GRANT SELECT, INSERT, UPDATE ON nextradefinx.paper_positions TO nextradefinx_app;
+GRANT SELECT, INSERT ON nextradefinx.paper_trades TO nextradefinx_app;
+GRANT SELECT, INSERT ON nextradefinx.risk_events TO nextradefinx_app;
+GRANT SELECT, INSERT ON nextradefinx.strategy_validation_runs TO nextradefinx_app;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA nextradefinx TO nextradefinx_app;
+```
+
+The migration uses UUID primary keys and does not require sequence grants; the sequence grant above is harmless if no sequences exist. The runtime must set the verified subject with `SET LOCAL app.user_subject = '...'` inside the same transaction as each query. Clear the setting automatically at transaction end. Verify RLS isolation using two unrelated test identities before allowing any customer data.
