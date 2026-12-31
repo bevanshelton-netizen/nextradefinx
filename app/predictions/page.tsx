@@ -133,9 +133,36 @@ export default function PredictionLedgerPage() {
   }
 
   function resolvePrediction(id: string, status: Exclude<PredictionStatus,"OPEN">) {
-    const price = Number(resolutionPrices[id]);
-    if (!Number.isFinite(price) || price <= 0) {
-      setMessage("Enter a positive observed resolution price before closing the record.");
+    const rawPrice = (resolutionPrices[id] || "").trim();
+    const price = rawPrice ? Number(rawPrice) : null;
+    const prediction = predictions.find(item => item.id === id);
+    if (!prediction) return;
+    if (status !== "EXPIRED" && (price === null || !Number.isFinite(price) || price <= 0)) {
+      setMessage("Enter a positive observed price before marking a target or invalidation outcome.");
+      return;
+    }
+    if (price !== null && (!Number.isFinite(price) || price <= 0)) {
+      setMessage("Observed resolution price must be a positive finite number.");
+      return;
+    }
+    if (status === "TARGET_REACHED" && prediction.targetPrice === null) {
+      setMessage("This prediction has no target price. It cannot be marked as target reached.");
+      return;
+    }
+    if (status === "INVALIDATED" && prediction.invalidationPrice === null) {
+      setMessage("This prediction has no invalidation price. It cannot be marked as invalidated.");
+      return;
+    }
+    if (price !== null && status === "TARGET_REACHED" &&
+        ((prediction.side === "BULLISH" && price < (prediction.targetPrice ?? Number.POSITIVE_INFINITY)) ||
+         (prediction.side === "BEARISH" && price > (prediction.targetPrice ?? Number.NEGATIVE_INFINITY)))) {
+      setMessage("The observed price does not meet the target level for this direction.");
+      return;
+    }
+    if (price !== null && status === "INVALIDATED" &&
+        ((prediction.side === "BULLISH" && price > (prediction.invalidationPrice ?? Number.NEGATIVE_INFINITY)) ||
+         (prediction.side === "BEARISH" && price < (prediction.invalidationPrice ?? Number.POSITIVE_INFINITY)))) {
+      setMessage("The observed price does not cross the invalidation level for this direction.");
       return;
     }
     setPredictions(previous => previous.map(item => item.id === id ? {
@@ -189,7 +216,7 @@ export default function PredictionLedgerPage() {
             <div className="predictionMetrics"><span>Reference <b>{money(item.referencePrice)}</b></span><span>Target <b>{item.targetPrice === null ? "—" : money(item.targetPrice)}</b></span><span>Invalidation <b>{item.invalidationPrice === null ? "—" : money(item.invalidationPrice)}</b></span><span>Confidence <b>{item.confidence === null ? "—" : `${(item.confidence*100).toFixed(0)}%`}</b></span></div>
             <small className="predictionDate">Recorded {new Date(item.createdAt).toLocaleString()}</small>
             {item.status === "OPEN" ? <div className="predictionResolve">
-              <label>Observed resolution price<input type="number" min="0" step="any" value={resolutionPrices[item.id] || ""} onChange={e=>setResolutionPrices(previous=>({...previous,[item.id]:e.target.value}))}/></label>
+              <label>Observed price (required except for expiry)<input type="number" min="0" step="any" value={resolutionPrices[item.id] || ""} onChange={e=>setResolutionPrices(previous=>({...previous,[item.id]:e.target.value}))}/></label>
               <label>Review note<input maxLength={500} value={resolutionNotes[item.id] || ""} onChange={e=>setResolutionNotes(previous=>({...previous,[item.id]:e.target.value}))} placeholder="What happened?"/></label>
               <div><button onClick={()=>resolvePrediction(item.id,"TARGET_REACHED")}>Target reached</button><button onClick={()=>resolvePrediction(item.id,"INVALIDATED")}>Invalidated</button><button onClick={()=>resolvePrediction(item.id,"EXPIRED")}>Expired / no outcome</button></div>
             </div> : <div className="predictionResolved"><span>Resolved {item.resolvedAt ? new Date(item.resolvedAt).toLocaleString() : ""}</span><b>Observed price: {item.resolutionPrice === null ? "—" : money(item.resolutionPrice)}</b><p>{item.resolutionNotes}</p></div>}
