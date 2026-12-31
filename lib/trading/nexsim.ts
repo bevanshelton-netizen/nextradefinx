@@ -68,6 +68,20 @@ export function openSimPosition(
   if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
     throw new Error('Prices must be positive.');
   }
+  if (!Number.isFinite(account.equity) || account.equity <= 0 ||
+      !Number.isFinite(account.dailyStartEquity) || account.dailyStartEquity <= 0 ||
+      !Number.isFinite(account.dailyPnl)) {
+    throw new Error('Simulation account risk state is invalid.');
+  }
+  const plannedRisk = Math.abs(position.entry - position.stop) * position.units;
+  const maxTradeRisk = account.equity * 0.0025;
+  const remainingDailyLossBudget = Math.max(0, account.dailyStartEquity * 0.02 + account.dailyPnl);
+  if (plannedRisk > maxTradeRisk) {
+    throw new Error('Planned stop risk exceeds the 0.25% per-trade simulation limit.');
+  }
+  if (isDailyKillSwitchTriggered(account, 2) || plannedRisk > remainingDailyLossBudget) {
+    throw new Error('Daily loss limit or remaining daily risk budget prevents a new simulation position.');
+  }
   if (position.side === 'LONG' && !(position.stop < position.entry && position.target > position.entry)) {
     throw new Error('A long position requires stop < entry < target.');
   }
