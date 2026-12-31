@@ -94,14 +94,6 @@ export default function Dashboard() {
     }
   }, [account, storageReady]);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem("nextradefinx:nexsim:v1", JSON.stringify(account));
-    } catch {
-      setTradeMessage("This browser could not save the simulation locally. Your current session remains available until it is closed.");
-    }
-  }, [account]);
-
   const score = 78;
   const progress = 62;
   const drawdown = account.maxDrawdownPct;
