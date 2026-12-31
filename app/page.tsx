@@ -27,7 +27,7 @@ function Icon({type}:{type:string}) {
 
 function MarketGraphic(){
   return <div className="marketGraphic" aria-label="Illustration of AI market intelligence dashboard">
-    <div className="graphTop"><span>MARKET INTELLIGENCE</span><b>LIVE / SIMULATION</b></div>
+    <div className="graphTop"><span>MARKET INTELLIGENCE</span><b>ILLUSTRATIVE VIEW</b></div>
     <div className="chartWrap">
       <div className="chartAxis"><span>1,950</span><span>1,900</span><span>1,850</span><span>1,800</span></div>
       <svg viewBox="0 0 600 260" preserveAspectRatio="none" className="chartSvg">
@@ -45,8 +45,6 @@ export default function Home(){
   const [query,setQuery]=useState("");
   const [answer,setAnswer]=useState("Ask NexAI what is moving a market, how to read a chart, where risk sits, or how to structure a paper trade.");
   const [asking,setAsking]=useState(false);
-  const [cash,setCash]=useState(100000);
-  const [units,setUnits]=useState(0);
 
   async function ask(e:FormEvent){
     e.preventDefault(); const q=query.trim(); if(!q||asking)return;
@@ -55,7 +53,6 @@ export default function Home(){
     catch(err){setAnswer(err instanceof Error?err.message:"NexAI is temporarily unavailable.");}
     finally{setAsking(false);}
   }
-  const equity=cash+units*100;
 
   return <main>
     <header className="topbar">
@@ -87,7 +84,7 @@ export default function Home(){
 
     <section id="intelligence" className="darkShowcase">
       <div className="showcaseCopy"><small>NEXAI · YOUR MARKET COMPANION</small><h2>Ask questions the way you actually think.</h2><p>Instead of forcing the client to understand financial jargon first, NexAI lets them start with a question and work toward understanding.</p><div className="promptChips"><button onClick={()=>setQuery("Why is this market moving today?")}>Why is this market moving?</button><button onClick={()=>setQuery("Show me the risks before I paper trade")}>Show me the risks</button><button onClick={()=>setQuery("Explain support and resistance simply")}>Explain this simply</button></div></div>
-      <div className="aiDesk"><div className="deskHeader"><span><i/> NEXAI ONLINE</span><b>EDUCATION + SIMULATION</b></div><div className="chatBubble">{answer}</div><form onSubmit={ask}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ask NexAI anything about the market…"/><button disabled={asking||!query.trim()}>{asking?"Thinking":"Ask AI"}</button></form><small className="disclaimer">AI output is educational and informational. No profit guarantee. No real-money execution is enabled by this interface.</small></div>
+      <div className="aiDesk"><div className="deskHeader"><span><i/> NEXAI ASSISTANT</span><b>EDUCATION + SIMULATION</b></div><div className="chatBubble">{answer}</div><form onSubmit={ask}><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Ask NexAI anything about the market…"/><button disabled={asking||!query.trim()}>{asking?"Thinking":"Ask AI"}</button></form><small className="disclaimer">AI output is educational and informational. No profit guarantee. No real-money execution is enabled by this interface.</small></div>
     </section>
 
     <section id="markets" className="sectionBlock marketsSection">
@@ -99,7 +96,7 @@ export default function Home(){
 
     <section id="try" className="practiceSection">
       <div className="sectionIntro"><div><small>TRY THE EXPERIENCE</small><h2>Practice a decision — not a deposit.</h2></div><p>Clients can experience the workflow before any regulated real-money execution is considered.</p></div>
-      <div className="practiceGrid"><div className="portfolioCard"><small>PAPER PORTFOLIO</small><strong>R{equity.toLocaleString()}</strong><span>Virtual capital · no real order</span><div className="portfolioActions"><button onClick={()=>{if(cash>=1000){setCash(v=>v-1000);setUnits(v=>v+10)}}}>Paper Buy R1,000</button><button onClick={()=>{if(units>=10){setCash(v=>v+1000);setUnits(v=>v-10)}}}>Paper Sell R1,000</button></div><div className="paperNote">Simulation only. No order leaves NexTradeFinX.</div></div><div className="workflowCard"><div><span>01</span><b>Learn</b><p>Understand the instrument and the market.</p></div><div><span>02</span><b>Ask</b><p>Use NexAI to interrogate the decision.</p></div><div><span>03</span><b>Risk-check</b><p>Size the idea and define invalidation.</p></div><div><span>04</span><b>Practise</b><p>Record the outcome and improve the process.</p></div></div></div>
+      <div className="practiceGrid"><div className="portfolioCard"><small>NEXSIM PRACTICE WORKSPACE</small><strong>R100,000</strong><span>Illustrative starting virtual balance · browser-local practice journal</span><div className="portfolioActions"><a className="primaryCta" href="/dashboard">Open NexSim workspace →</a></div><div className="paperNote">Practice prices are entered manually. No live quotes, broker orders or server-synchronised account history are connected.</div></div><div className="workflowCard"><div><span>01</span><b>Learn</b><p>Understand the instrument and the market.</p></div><div><span>02</span><b>Ask</b><p>Use NexAI to interrogate the decision.</p></div><div><span>03</span><b>Risk-check</b><p>Size the idea and define invalidation.</p></div><div><span>04</span><b>Practise</b><p>Record the outcome and improve the process.</p></div></div></div>
     </section>
 
     <section id="security" className="securitySection"><div className="securityIcon"><Icon type="shield"/></div><div><small>SECURITY · GOVERNANCE · TRANSPARENCY</small><h2>Trust is part of the product.</h2><p>Live execution remains gated behind jurisdiction, KYC/AML, licensed partner, market-data, risk and certification requirements. Simulation data is clearly labelled. Clients always know what is live, simulated or unavailable.</p></div><div className="securityPills"><span>Risk-first architecture</span><span>Transparent labelling</span><span>Broker-ready adapters</span><span>Audit-conscious design</span></div></section>
