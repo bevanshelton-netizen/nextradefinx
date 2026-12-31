@@ -1,0 +1,42 @@
+{
+  "version": 4,
+  "name": "NexTradeFinX",
+  "slug": "nextradefinx",
+  "operator": "IZAKHONO AFRICA (PTY) LTD",
+  "trading_name": "NexTradeFinX",
+  "build_context": ".",
+  "dockerfile_path": "Dockerfile",
+  "container_port": 3000,
+  "health_path": "/api/status",
+  "branch": "main",
+  "commercial": {
+    "readiness_required": true,
+    "readiness_path": "/api/status",
+    "readiness_field": "status"
+  },
+  "infrastructure": {
+    "policy": "owned-first-externally-reversible",
+    "authoritative_source": "IZAKHONO CODE / NexTradeFinX",
+    "owned_target": "NODE01 via IZAKHONO WORK / APP FABRIC",
+    "current_public_route": "NOT_YET_VERIFIED",
+    "external_fallback": "LEGACY_ROUTE_NOT_VERIFIED",
+    "status_label": "NOT YET PUBLIC",
+    "data_dependencies": [
+      "NexSim browser-local journal",
+      "Prediction Ledger browser-local records",
+      "PostgreSQL migration staged but not applied"
+    ],
+    "auth_dependencies": [
+      "Production identity integration not commissioned"
+    ],
+    "payment_dependencies": [],
+    "backup_evidence": "PENDING_NODE01_PROOF",
+    "restore_evidence": "PENDING_NODE01_PROOF",
+    "rollback_evidence": "IMMUTABLE_IMAGE_DIGEST_AND_IZAKHONO_RELEASE_AUTHORITY"
+  },
+  "alpha": {
+    "preflight": false,
+    "rehearsal": false,
+    "windows_package": false
+  }
+}
