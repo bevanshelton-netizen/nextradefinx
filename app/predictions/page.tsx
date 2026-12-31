@@ -2,41 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-type PredictionSide = "BULLISH" | "BEARISH" | "NEUTRAL";
-type PredictionStatus = "OPEN" | "TARGET_REACHED" | "INVALIDATED" | "EXPIRED";
-type Prediction = {
-  id: string;
-  instrument: string;
-  side: PredictionSide;
-  thesis: string;
-  referencePrice: number;
-  targetPrice: number | null;
-  invalidationPrice: number | null;
-  confidence: number | null;
-  horizon: string;
-  createdAt: string;
-  status: PredictionStatus;
-  resolvedAt: string | null;
-  resolutionPrice: number | null;
-  resolutionNotes: string;
-};
+import { isPrediction, type Prediction, type PredictionSide, type PredictionStatus } from "@/lib/predictions/ledger";
 
 const storeKey = "nextradefinx:prediction-ledger:v1";
 const money = (value: number) => new Intl.NumberFormat("en-ZA", { maximumFractionDigits: 5 }).format(value);
 
-function isPrediction(value: unknown): value is Prediction {
-  if (!value || typeof value !== "object") return false;
-  const p = value as Prediction;
-  return typeof p.id === "string" && typeof p.instrument === "string" &&
-    ["BULLISH", "BEARISH", "NEUTRAL"].includes(p.side) &&
-    ["OPEN", "TARGET_REACHED", "INVALIDATED", "EXPIRED"].includes(p.status) &&
-    typeof p.thesis === "string" && Number.isFinite(p.referencePrice) && p.referencePrice > 0 &&
-    (p.targetPrice === null || Number.isFinite(p.targetPrice)) &&
-    (p.invalidationPrice === null || Number.isFinite(p.invalidationPrice)) &&
-    (p.confidence === null || Number.isFinite(p.confidence)) &&
-    typeof p.horizon === "string" && typeof p.createdAt === "string" &&
-    (p.resolutionPrice === null || Number.isFinite(p.resolutionPrice));
-}
 
 export default function PredictionLedgerPage() {
   const [predictions, setPredictions] = useState<Prediction[]>([]);
@@ -80,6 +50,25 @@ export default function PredictionLedgerPage() {
   const resolvedCount = predictions.length - openCount;
   const targetCount = predictions.filter(p => p.status === "TARGET_REACHED").length;
 
+  function exportLedger() {
+    if (typeof window === "undefined" || predictions.length === 0) return;
+    const payload = {
+      schema: "nextradefinx.prediction-ledger/v1",
+      exportedAt: new Date().toISOString(),
+      records: predictions,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `nextradefinx-predictions-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    setMessage("A JSON backup of your browser-local prediction records was exported.");
+  }
+
   function addPrediction() {
     const symbol = instrument.trim().toUpperCase();
     const reference = Number(referencePrice);
@@ -87,8 +76,8 @@ export default function PredictionLedgerPage() {
     const invalidation = invalidationPrice.trim() ? Number(invalidationPrice) : null;
     const confidenceValue = confidence.trim() ? Number(confidence) / 100 : null;
 
-    if (!symbol || symbol.length > 32 || thesis.trim().length < 8 || thesis.trim().length > 500) {
-      setMessage("Enter an instrument and a clear thesis between 8 and 500 characters.");
+    if (!/^[A-Z0-9._:/-]{1,32}$/.test(symbol) || thesis.trim().length < 8 || thesis.trim().length > 500) {
+      setMessage("Enter an instrument using letters, numbers, dot, underscore, colon, slash or hyphen, plus a thesis between 8 and 500 characters.");
       return;
     }
     if (!Number.isFinite(reference) || reference <= 0 ||
@@ -212,7 +201,7 @@ export default function PredictionLedgerPage() {
       </section>
 
       <section className="predictionList">
-        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><span>MANUAL OUTCOME REVIEW</span></div>
+        <div className="predictionSectionHead"><div><small>YOUR RECORDS</small><h2>Prediction history</h2></div><div className="predictionTools"><span>MANUAL OUTCOME REVIEW</span><button onClick={exportLedger} disabled={!ready || predictions.length === 0}>Export JSON backup</button></div></div>
         {predictions.length === 0 ? <p className="predictionEmpty">No predictions recorded yet. Start with a clear thesis, a reference price and an invalidation condition.</p> : predictions.map(item => (
           <article className="predictionCard" key={item.id}>
             <div className="predictionCardHead"><div><small>{item.instrument} · {item.horizon}</small><h3>{item.side}</h3></div><span className={item.status === "OPEN" ? "predictionOpen" : "predictionClosed"}>{item.status.replaceAll("_"," ")}</span></div>
