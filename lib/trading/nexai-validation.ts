@@ -70,10 +70,37 @@ export function validateStrategy(
   startingEquity = config.startingEquity,
   symbol = 'VALIDATION',
 ): ValidationResult {
-  if (candles.length < Math.max(config.slowEma, config.atrPeriod) + 2) {
+  if (!Array.isArray(candles)) throw new Error('Candles must be supplied as an array.');
+  if (!Number.isFinite(startingEquity) || startingEquity <= 0) {
+    throw new Error('Starting equity must be a positive finite amount.');
+  }
+  if (!Number.isInteger(config.fastEma) || !Number.isInteger(config.slowEma) ||
+      config.fastEma < 2 || config.slowEma <= config.fastEma ||
+      !Number.isInteger(config.atrPeriod) || config.atrPeriod < 2) {
+    throw new Error('EMA and ATR periods must be valid positive integers, with slow EMA greater than fast EMA.');
+  }
+  if (!Number.isFinite(config.riskPerTradePct) || config.riskPerTradePct <= 0 || config.riskPerTradePct > 0.25 ||
+      !Number.isFinite(config.maxDailyLossPct) || config.maxDailyLossPct <= 0 || config.maxDailyLossPct > 2 ||
+      config.maxOpenPositions !== 1 ||
+      !Number.isFinite(config.atrStopMultiple) || config.atrStopMultiple <= 0 ||
+      !Number.isFinite(config.rewardRisk) || config.rewardRisk <= 0) {
+    throw new Error('Strategy risk settings exceed the NexAI paper-validation safety limits.');
+  }
+  if (candles.length < Math.max(config.slowEma, config.atrPeriod) + 5) {
     throw new Error('Not enough candles for validation.');
   }
-  if (startingEquity <= 0) throw new Error('Starting equity must be positive.');
+  let previousTime = Number.NEGATIVE_INFINITY;
+  for (const candle of candles) {
+    const values = [candle.time, candle.open, candle.high, candle.low, candle.close];
+    if (!values.every(Number.isFinite) || candle.time <= previousTime ||
+        candle.open <= 0 || candle.high <= 0 || candle.low <= 0 || candle.close <= 0 ||
+        candle.high < Math.max(candle.open, candle.close, candle.low) ||
+        candle.low > Math.min(candle.open, candle.close, candle.high) ||
+        (candle.volume !== undefined && (!Number.isFinite(candle.volume) || candle.volume < 0))) {
+      throw new Error('Candles must be chronological and contain valid OHLC prices and non-negative volume.');
+    }
+    previousTime = candle.time;
+  }
 
   let equity = startingEquity;
   let peakEquity = startingEquity;
