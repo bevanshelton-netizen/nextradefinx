@@ -72,3 +72,28 @@ test("does not expose upstream response bodies when inference fails", async () =
     /HTTP 502/,
   );
 });
+
+test("verifies an installed model through the owned runtime tags endpoint", async () => {
+  const result = await (await import("./owned-model.ts")).checkOwnedModelRuntime(
+    { endpoint: "http://localhost:11434/api/chat", model: "qwen2.5:7b" },
+    async (url) => {
+      assert.equal(String(url), "http://localhost:11434/api/tags");
+      return new Response(JSON.stringify({ models: [{ name: "qwen2.5:7b" }] }), { status: 200 });
+    },
+  );
+  assert.deepEqual(result, { status: "ready" });
+});
+
+test("distinguishes an uninstalled model from an unreachable runtime", async () => {
+  const { checkOwnedModelRuntime } = await import("./owned-model.ts");
+  const config = { endpoint: "http://localhost:11434/api/chat", model: "qwen2.5:7b" };
+  assert.deepEqual(await checkOwnedModelRuntime(config, async () =>
+    new Response(JSON.stringify({ models: [{ name: "other-model" }] }), { status: 200 })),
+  { status: "model-not-installed" });
+  assert.deepEqual(await checkOwnedModelRuntime(config, async () =>
+    new Response("unavailable", { status: 503 })),
+  { status: "unavailable" });
+  assert.deepEqual(await checkOwnedModelRuntime(config, async () => {
+    throw new Error("network down");
+  }), { status: "unavailable" });
+});
