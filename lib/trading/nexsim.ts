@@ -136,7 +136,9 @@ export function resetSimDay(account: SimAccount) {
 }
 
 export function isDailyKillSwitchTriggered(account: SimAccount, maxDailyLossPct = 2): boolean {
-  if (!Number.isFinite(maxDailyLossPct) || maxDailyLossPct <= 0 || account.dailyStartEquity <= 0) return true;
+  if (!Number.isFinite(maxDailyLossPct) || maxDailyLossPct <= 0 ||
+      !Number.isFinite(account.dailyStartEquity) || account.dailyStartEquity <= 0 ||
+      !Number.isFinite(account.equity) || account.equity < 0) return true;
   const lossPct = ((account.dailyStartEquity - account.equity) / account.dailyStartEquity) * 100;
-  return lossPct >= maxDailyLossPct;
+  return !Number.isFinite(lossPct) || lossPct >= maxDailyLossPct;
 }
