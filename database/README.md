@@ -33,6 +33,7 @@ GRANT SELECT, INSERT, UPDATE ON nextradefinx.paper_accounts TO nextradefinx_app;
 GRANT SELECT, INSERT, UPDATE ON nextradefinx.paper_positions TO nextradefinx_app;
 GRANT SELECT, INSERT ON nextradefinx.paper_trades TO nextradefinx_app;
 GRANT SELECT, INSERT ON nextradefinx.risk_events TO nextradefinx_app;
+GRANT SELECT, INSERT, UPDATE ON nextradefinx.predictions TO nextradefinx_app;
 GRANT SELECT, INSERT ON nextradefinx.strategy_validation_runs TO nextradefinx_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA nextradefinx TO nextradefinx_app;
 ```
