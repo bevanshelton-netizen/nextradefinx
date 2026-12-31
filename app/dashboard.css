@@ -19,3 +19,5 @@
 .lessonList a{cursor:pointer}
 .lessonList a:hover{border-color:#d6ad55;background:#0d1c26}
 .lessonList>div{opacity:.68}
+
+#overview,#learn,#simulate,#coach,#score{scroll-margin-top:90px}
