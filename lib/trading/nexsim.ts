@@ -84,7 +84,7 @@ export function openSimPosition(
   }
   if (position.selfAssessedConfidence !== null &&
       (!Number.isFinite(position.selfAssessedConfidence) || position.selfAssessedConfidence < 0 || position.selfAssessedConfidence > 1)) {
-    throw new Error('Model confidence must be null or a value between 0 and 1.');
+    throw new Error('Self-assessed confidence must be null or a value between 0 and 1.');
   }
   if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
     throw new Error('Prices must be positive.');
