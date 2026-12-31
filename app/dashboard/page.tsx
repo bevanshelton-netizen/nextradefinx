@@ -190,7 +190,7 @@ export default function Dashboard() {
     }
     try {
       setAccount(previous => openSimPosition({ ...previous, trades: [...previous.trades] }, {
-        side, instrument: symbol, thesis: thesis.trim(), modelConfidence,
+        side, instrument: symbol, thesis: thesis.trim(), modelConfidence: confidence,
         entry: e, stop: s, target: t, units: quantity,
       }));
       setExitPrice(String(e));
