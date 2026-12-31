@@ -21,6 +21,8 @@ jobs:
           node-version: 22
       - name: Install
         run: npm install --no-audit --no-fund
+      - name: NexSim safety tests
+        run: npm test
       - name: Production build
         run: npm run build
       - name: Verify launch status contract
