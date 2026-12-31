@@ -74,3 +74,22 @@ test("migrates legacy modelConfidence and missing optional journal fields", () =
   assert.equal(migrated?.trades[0].instrument, "UNSPECIFIED");
   assert.equal(migrated?.trades[0].drawdownImpactPct, 0);
 });
+
+test("parses a valid practice backup envelope", () => {
+  const account = sample();
+  const parsed = parseSimBackup({
+    schema: "nextradefinx.nexsim/v1",
+    version: 1,
+    day: "2026-12-31",
+    account,
+  });
+  assert.deepEqual(parsed.account, account);
+  assert.equal(parsed.day, "2026-12-31");
+});
+
+test("rejects unsupported, malformed and impossible practice backup envelopes", () => {
+  const account = sample();
+  assert.throws(() => parseSimBackup({ schema: "other", version: 1, day: "2026-12-31", account }), /supported/);
+  assert.throws(() => parseSimBackup({ schema: "nextradefinx.nexsim/v1", version: 1, day: "2026-99-99", account }), /invalid practice-day/);
+  assert.throws(() => parseSimBackup({ schema: "nextradefinx.nexsim/v1", version: 1, day: "2026-12-31", account: { ...account, equity: -1 } }), /integrity checks/);
+});
