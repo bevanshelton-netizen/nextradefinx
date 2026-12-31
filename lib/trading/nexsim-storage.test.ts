@@ -33,7 +33,7 @@ test("accepts a valid closed journal and preserves its P/L", () => {
 test("rejects malformed account numbers and inconsistent daily P/L", () => {
   const account = sample();
   assert.equal(parseSimAccount({ ...account, equity: Number.NaN }), null);
-  assert.equal(parseSimAccount({ ...account, dailyPnl: 0 }), null);
+  assert.equal(parseSimAccount({ ...account, dailyPnl: 1 }), null);
   assert.equal(parseSimAccount({ ...account, peakEquity: 1 }), null);
 });
 
