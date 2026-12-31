@@ -270,7 +270,7 @@ export default function Dashboard() {
             <label>Direction<select value={side} onChange={event => setSide(event.target.value as SimSide)} disabled={!!account.openPosition}><option value="LONG">Long</option><option value="SHORT">Short</option></select></label>
             <label>Instrument<input maxLength={32} value={instrument} onChange={event => setInstrument(event.target.value)} disabled={!!account.openPosition}/></label>
             <label style={{gridColumn:"1 / -1"}}>Trade thesis<input maxLength={500} value={thesis} onChange={event => setThesis(event.target.value)} placeholder="Why are you taking this practice trade?" disabled={!!account.openPosition}/></label>
-            <label>Model confidence (optional %)<input type="number" min="0" max="100" step="1" value={modelConfidence} onChange={event => setModelConfidence(event.target.value)} disabled={!!account.openPosition}/></label>
+            <label>Your confidence (optional %)<input type="number" min="0" max="100" step="1" value={modelConfidence} onChange={event => setModelConfidence(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Entry price<input type="number" min="0.000001" step="any" value={entry} onChange={event => setEntry(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Stop price<input type="number" min="0.000001" step="any" value={stop} onChange={event => setStop(event.target.value)} disabled={!!account.openPosition}/></label>
             <label>Target price<input type="number" min="0.000001" step="any" value={target} onChange={event => setTarget(event.target.value)} disabled={!!account.openPosition}/></label>
@@ -282,17 +282,17 @@ export default function Dashboard() {
           </div>
           {account.openPosition && <div className="coachNote">Open {account.openPosition.instrument} · {account.openPosition.side} · Entry {account.openPosition.entry} · Stop {account.openPosition.stop} · Target {account.openPosition.target} · {account.openPosition.units} units <button className="goldBtn" onClick={closePaperTrade}>Close at exit price</button></div>}
           {tradeMessage && <p role="status" className="simulationNote">{tradeMessage}</p>}
-          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser and the daily loss baseline resets on a new local calendar day while the dashboard is open. It is not a server account, cross-device record or broker order history. No live quotes or automatic stop/target triggers are connected.</p>
+          <p className="simulationNote">Manual-price simulation only. Practice history is saved in this browser. Record the instrument, thesis and your confidence; maximum adverse/favourable excursion cannot be calculated without a price path and is left blank. Daily loss baseline resets on a new local calendar day while the dashboard is open. No live quotes or broker orders are connected.</p>
           {killSwitch && <p role="alert" className="simulationNote">Daily loss kill switch active at the 2% limit.</p>}
           {account.trades.length > 0 && <div className="tradeLedger">
             <h3>Recent practice trades</h3>
             <div style={{overflowX:"auto"}}>
               <table style={{width:"100%",borderCollapse:"collapse",textAlign:"left"}}>
-                <thead><tr><th>Closed</th><th>Instrument</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Reason</th></tr></thead>
+                <thead><tr><th>Closed</th><th>Instrument / thesis</th><th>Side</th><th>Entry</th><th>Stop</th><th>Target</th><th>Exit</th><th>Result</th><th>Confidence</th><th>DD impact</th><th>Reason</th></tr></thead>
                 <tbody>{account.trades.slice(-10).reverse().map(trade => <tr key={trade.id}>
-                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td title={trade.thesis}>{trade.instrument}</td><td>{trade.side}</td>
-                  <td>{trade.entry}</td><td>{trade.exit}</td>
-                  <td>{money(trade.pnl)}</td><td>{trade.reason}</td>
+                  <td>{new Date(trade.closedAt).toLocaleString()}</td><td title={trade.thesis}>{trade.instrument}<small style={{display:"block",maxWidth:220,whiteSpace:"normal"}}>{trade.thesis || "No thesis recorded"}</small></td><td>{trade.side}</td>
+                  <td>{trade.entry}</td><td>{trade.stop ?? "N/A"}</td><td>{trade.target ?? "N/A"}</td><td>{trade.exit}</td>
+                  <td>{money(trade.pnl)}</td><td>{trade.modelConfidence === null ? "N/A" : `${(trade.modelConfidence * 100).toFixed(0)}%`}</td><td>{trade.drawdownImpactPct.toFixed(3)}%</td><td>{trade.reason}</td>
                 </tr>)}</tbody>
               </table>
             </div>
