@@ -103,7 +103,14 @@ export async function POST(request: Request) {
   const allowExternalFallback = process.env.NEXAI_ALLOW_EXTERNAL_FALLBACK === "true";
 
   try {
-    const ownedConfig = resolveOwnedModelConfig(process.env);
+    const ownedConfig = resolveOwnedModelConfig({
+      IZAKHONO_LOCAL_MODEL_URL: process.env.IZAKHONO_LOCAL_MODEL_URL,
+      NEXAI_MODEL: process.env.NEXAI_MODEL,
+      IZAKHONO_LOCAL_MODEL: process.env.IZAKHONO_LOCAL_MODEL,
+      IZAKHONO_MODEL_TRUSTED_HOSTS: process.env.IZAKHONO_MODEL_TRUSTED_HOSTS,
+      NEXAI_LOCAL_MODEL_TOKEN: process.env.NEXAI_LOCAL_MODEL_TOKEN,
+      IZAKHONO_LOCAL_MODEL_TOKEN: process.env.IZAKHONO_LOCAL_MODEL_TOKEN,
+    });
     if (ownedConfig) {
       try {
         const result = await runOwnedModelChat(ownedConfig, messages);
