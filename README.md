@@ -4,7 +4,7 @@
 
 ## Product modules
 
-- **NexAI** — multilingual financial education and general market-intelligence assistant. Inference prefers the IZAKHONO-owned Ollama-compatible runtime; external AI fallback is disabled unless explicitly enabled with `NEXAI_ALLOW_EXTERNAL_FALLBACK=true`. It must not invent live prices, news or portfolio facts.
+- **NexAI** — multilingual financial education and general market-intelligence assistant. Inference uses only the IZAKHONO-owned Ollama-compatible runtime. If that runtime is unavailable, NexAI returns a controlled 503; prompts are not sent to an external AI provider. It must not invent live prices, news or portfolio facts.
 - **Market Lab** — market displays through TradingView widgets, plus the Strategy Research Lab for local OHLC CSV import and chronological in-sample/out-of-sample testing. Availability, exchange licensing and delays vary; widgets are not a guaranteed executable quote feed.
 - **NexLearn** — four self-study courses: Market Foundations, Risk Management, Trading Psychology and Seasoned Campaigners.
 - **NexSim** — manual-price paper trading with virtual capital, directional stop/target and outcome validation, a 0.25% per-trade planned-risk ceiling, a 2% daily loss gate and a browser-local journal with validated JSON backup import/export.
@@ -12,7 +12,7 @@
 - **NexRisk** — risk-first controls embedded in the practice workflow.
 - **Strategy Research Lab** — runs the existing EMA/ATR paper strategy against user-supplied OHLC candles, with separate 70% in-sample and 30% out-of-sample metrics. It is historical research only and does not submit orders.
 
-## Local development
+## IZAKHONO-owned runtime\n\nThe application is configured for portable Next.js standalone output and standard Node.js hosting. It has no Vercel deployment or AI Gateway dependency. Use the owned deployment scripts under `ops/` and `scripts/` only after the separate NODE01 runtime binding, secrets, model service, database, backup and ingress checks have been verified.\n\n## Local development
 
 Requirements: Node.js 22.x.
 
