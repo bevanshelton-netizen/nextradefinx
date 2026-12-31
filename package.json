@@ -2,17 +2,14 @@
   "name": "nextradefinx",
   "version": "1.0.0",
   "private": true,
-  "engines": {
-    "node": "22.x"
-  },
+  "engines": { "node": "22.x" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types --test lib/trading/nexsim.test.ts lib/trading/nexsim-storage.test.ts lib/predictions/ledger.test.ts lib/trading/csv-candles.test.ts lib/trading/nexai-validation-suite.test.ts"
+    "test": "node --experimental-strip-types --test lib/trading/nexsim.test.ts lib/trading/nexsim-storage.test.ts lib/predictions/ledger.test.ts lib/trading/csv-candles.test.ts lib/trading/nexai-validation-suite.test.ts lib/ai/owned-model.test.ts"
   },
   "dependencies": {
-    "ai": "7.0.100",
     "next": "15.5.24",
     "react": "19.3.0",
     "react-dom": "19.3.0"
