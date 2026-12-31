@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS nextradefinx.paper_trades (
   target_price numeric(20, 8) CHECK (target_price IS NULL OR target_price > 0),
   realised_pnl numeric(20, 6) NOT NULL,
   exit_reason text NOT NULL CHECK (exit_reason IN ('TARGET', 'STOP', 'MANUAL', 'END_OF_TEST')),
-  model_confidence numeric(6, 5) CHECK (model_confidence BETWEEN 0 AND 1),
+  self_assessed_confidence numeric(6, 5) CHECK (self_assessed_confidence BETWEEN 0 AND 1),
   max_adverse_excursion numeric(20, 6),
   max_favourable_excursion numeric(20, 6),
   drawdown_impact numeric(20, 6),
