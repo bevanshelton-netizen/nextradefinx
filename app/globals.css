@@ -98,3 +98,6 @@
 @media(max-width:680px){.predictionHero{padding:55px 0 25px}.predictionStats{grid-template-columns:repeat(2,1fr)}.predictionFields,.predictionResolve{grid-template-columns:1fr}.predictionWide,.predictionResolve>div{grid-column:1}.predictionForm,.predictionList{padding:17px}.predictionSectionHead{align-items:flex-start;flex-direction:column}.predictionTop{font-size:9px}.predictionTop span{display:none}}
 
 .predictionResolve button:disabled{opacity:.35;cursor:not-allowed}
+
+.predictionTools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.predictionTools button{border:1px solid #66532f;border-radius:8px;padding:8px 10px;background:#151b1d;color:#e8c77c;font-size:9px;font-weight:900;cursor:pointer}.predictionTools button:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:680px){.predictionTools{width:100%;justify-content:space-between}}
