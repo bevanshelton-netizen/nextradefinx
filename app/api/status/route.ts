@@ -4,7 +4,9 @@ export async function GET() {
     aiEngine: "NexAI",
     status: "controlled-validation",
     webApp: "deployment-recorded-unverified",
-    aiEndpoint: "configured-unverified",
+    aiEndpoint: "owned-runtime-config-required",
+    aiProviderPreference: "izakhono-native",
+    externalAiFallback: "explicit-opt-in-only",
     simulation: true,
     nexSimJournal: "browser-local-manual-price",
     predictionLedger: "browser-local-manual-review",
@@ -16,6 +18,7 @@ export async function GET() {
     readiness: {
       deploymentHealth: "not-runtime-verified",
       aiProviderConnectivity: "not-runtime-verified",
+      ownedModelRuntime: "not-configured-or-unverified",
       persistentTradingStorage: "not-verified",
       ownedInfrastructure: "not-verified",
       repositorySecurity: "public-repository-security-hold"

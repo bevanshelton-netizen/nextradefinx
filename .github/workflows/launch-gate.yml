@@ -29,7 +29,8 @@ jobs:
         run: |
           grep -q 'liveExecution: false' app/api/status/route.ts
           grep -q 'simulation: true' app/api/status/route.ts
-          grep -q 'generateText' app/api/ai/route.ts
+          grep -q 'runOwnedModelChat' app/api/ai/route.ts
+          grep -q 'NEXAI_ALLOW_EXTERNAL_FALLBACK' app/api/ai/route.ts
       - name: Create IZAKHONO owned release manifest
         shell: bash
         run: |
