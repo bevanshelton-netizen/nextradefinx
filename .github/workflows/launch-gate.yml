@@ -25,6 +25,10 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
+      - name: Build IZAKHONO-owned container image
+        run: docker build --pull -f Dockerfile -t nextradefinx:ci .
+      - name: Verify IZAKHONO App Fabric metadata
+        run: jq -e '.slug == "nextradefinx" and .container_port == 3000 and .health_path == "/api/status" and .infrastructure.policy == "owned-first-externally-reversible" and .infrastructure.status_label == "NOT YET PUBLIC"' .izakhono.json
       - name: Verify launch status contract
         run: |
           grep -q 'liveExecution: false' app/api/status/route.ts
