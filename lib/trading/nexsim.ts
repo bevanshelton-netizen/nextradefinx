@@ -5,7 +5,7 @@ export interface SimPosition {
   side: SimSide;
   instrument: string;
   thesis: string;
-  modelConfidence: number | null;
+  selfAssessedConfidence: number | null;
   entry: number;
   stop: number;
   target: number;
@@ -18,7 +18,7 @@ export interface SimTrade {
   side: SimSide;
   instrument: string;
   thesis: string;
-  modelConfidence: number | null;
+  selfAssessedConfidence: number | null;
   entry: number;
   exit: number;
   stop: number | null;
@@ -82,8 +82,8 @@ export function openSimPosition(
   if (typeof position.thesis !== 'string' || position.thesis.trim().length > 500) {
     throw new Error('Trade thesis must be 500 characters or fewer.');
   }
-  if (position.modelConfidence !== null &&
-      (!Number.isFinite(position.modelConfidence) || position.modelConfidence < 0 || position.modelConfidence > 1)) {
+  if (position.selfAssessedConfidence !== null &&
+      (!Number.isFinite(position.selfAssessedConfidence) || position.selfAssessedConfidence < 0 || position.selfAssessedConfidence > 1)) {
     throw new Error('Model confidence must be null or a value between 0 and 1.');
   }
   if (position.stop <= 0 || position.target <= 0 || position.entry <= 0) {
@@ -140,7 +140,7 @@ export function closeSimPosition(
     side: position.side,
     instrument: position.instrument,
     thesis: position.thesis,
-    modelConfidence: position.modelConfidence,
+    selfAssessedConfidence: position.selfAssessedConfidence,
     entry: position.entry,
     exit,
     stop: position.stop,
