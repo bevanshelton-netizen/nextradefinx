@@ -130,7 +130,7 @@ export function parseSimBackup(value: unknown): { account: SimAccount; day: stri
     throw new Error("The file is not a supported NexTradeFinX practice backup.");
   }
   const day = value.day;
-  if (typeof day !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(day) ||
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
       !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day) {
     throw new Error("The backup contains an invalid practice-day marker.");
   }
