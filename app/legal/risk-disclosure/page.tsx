@@ -19,7 +19,7 @@ export default function RiskDisclosurePage() {
       </section>
       <section>
         <h2>Simulation is not real trading</h2>
-        <p>NexSim is a manual-price educational simulation. Its current practice journal is stored in the browser and is not a server account, broker statement or independently verified performance record. Simulated fills may not reflect real execution, spreads, slippage, fees, liquidity, financing costs, taxes or market gaps. Maximum adverse and favourable excursion are not calculated in the current manual-price workflow.</p>
+        <p>NexSim is a manual-price educational simulation. Its current practice journal is stored in browser local storage. That storage can be edited or cleared and is not a server account, broker statement or independently verified performance record. Local risk checks are educational safeguards, not tamper-proof controls or broker-side protections. Simulated fills may not reflect real execution, spreads, slippage, fees, liquidity, financing costs, taxes or market gaps. Maximum adverse and favourable excursion are not calculated in the current manual-price workflow.</p>
       </section>
       <section>
         <h2>Market data and AI limitations</h2>
