@@ -13,3 +13,9 @@
 .tradeLedger td{color:#d7e0e4}
 .tradeLedger td small{color:#82949e;font-weight:400}
 @media(max-width:620px){.tradeBar label{font-size:9px}.tradeLedger th,.tradeLedger td{padding:8px;font-size:9px}}
+
+
+.lessonList a,.lessonList>div{display:grid;grid-template-columns:38px 1fr auto;gap:11px;align-items:center;text-align:left;border:1px solid #1d303b;background:#08131b;color:#fff;border-radius:12px;padding:11px}
+.lessonList a{cursor:pointer}
+.lessonList a:hover{border-color:#d6ad55;background:#0d1c26}
+.lessonList>div{opacity:.68}
