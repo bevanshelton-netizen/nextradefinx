@@ -1,0 +1,34 @@
+# Never send credentials or local runtime state into the image build context.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!.env.example
+
+# Build and dependency outputs are recreated inside the image build.
+node_modules
+.next
+out
+dist
+coverage
+.turbo
+
+# Source-control and hosting metadata are not runtime inputs.
+.git
+.github
+.vercel
+.vscode
+
+# Local logs, archives, backups and generated release bundles.
+*.log
+*.tar
+*.tar.gz
+*.zip
+release
+state
+evidence
+
+# Local development and operating-system noise.
+.DS_Store
+Thumbs.db
