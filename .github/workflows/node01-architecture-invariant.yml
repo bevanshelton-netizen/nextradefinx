@@ -21,3 +21,11 @@ jobs:
           python-version: "3.x"
       - name: Enforce system-wide NODE01 identity
         run: python3 scripts/architecture/check-node01-identity.py
+
+      - name: Validate owned deployment safety contract
+        run: |
+          bash -n scripts/deploy-owned.sh
+          grep -q 'NEXTRADE_RELEASE_REVISION' scripts/deploy-owned.sh
+          grep -q 'mv -Tf' scripts/deploy-owned.sh
+          grep -q 'ROLLBACK' scripts/deploy-owned.sh
+          grep -q 'liveExecution===false' scripts/deploy-owned.sh
