@@ -63,6 +63,9 @@ jobs:
             "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
+      - name: Verify release manifest is not a deployment claim
+        run: |
+          jq -e '.target == "NODE01 software runtime identity" and .status == "ci_package_validated" and .runtime_binding == "NOT PROVIDED" and .oci_registry_push == false and .deployment_executed == false and .acceptance == "PENDING" and .promotion == "PENDING" and .public_live == false and .live_execution == false' release/izakhono-release.json
       - name: Package owned release
         run: tar -czf "$RUNNER_TEMP/nextradefinx-owned-release.tar.gz" --exclude=.git --exclude=node_modules --exclude=.next .
       - name: Upload owned release
