@@ -15,7 +15,9 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "[STOP] Required command miss
 for cmd in rsync npm node curl git; do need "$cmd"; done
 git -C "$SOURCE_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "[STOP] Deploy only from a verified Git checkout." >&2; exit 2; }
 REVISION="${NEXTRADE_RELEASE_REVISION:-$(git -C "$SOURCE_ROOT" rev-parse HEAD)}"
-printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}
+printf '%s' "$REVISION" | grep -Eq '^[0-9a-f]{40}$' || { echo "[STOP] Release revision must be a 40-character commit SHA." >&2; exit 2; }
+ACTUAL_REVISION="$(git -C "$SOURCE_ROOT" rev-parse HEAD)"
+[ "$ACTUAL_REVISION" = "$REVISION" ] || { echo "[STOP] Requested revision does not match checked-out source." >&2; exit 2; }
 mkdir -p "$RELEASE_ROOT" "$STATE_ROOT" "$RUNTIME_ROOT"
 chmod 700 "$STATE_ROOT"
 RELEASE_DIR="$RELEASE_ROOT/$REVISION"
