@@ -32,12 +32,21 @@ done
 for cmd in jq docker curl; do command -v "$cmd" >/dev/null 2>&1 || fail "$cmd is required"; done
 docker buildx version >/dev/null 2>&1 || fail "Docker Buildx is required"
 
+CONTRACT="$(readlink -f "$CONTRACT")"
+BINDING="$(readlink -f "$BINDING")"
+DEPLOY_ADAPTER="$(readlink -f "$DEPLOY_ADAPTER")"
+ADAPTER_MODE="$(stat -c '%a' "$DEPLOY_ADAPTER")"
+[[ "$ADAPTER_MODE" =~ ^[0-7]{3,4}$ ]] || fail "cannot verify deploy-adapter permissions"
+(( (8#$ADAPTER_MODE & 0022) == 0 )) || fail "deploy adapter must not be group/world writable"
+
 jq -e --arg url "$PUBLIC_URL" '
+  .application == "nextradefinx" and
   .identity_type == "software-runtime" and .ownership == "izakhono-owned" and
   .production_claim == "NOT_YET_PUBLIC" and .public_url == $url
 ' "$CONTRACT" >/dev/null || fail "release contract is invalid or does not approve this public URL"
 
-jq -e --arg url "$PUBLIC_URL" '
+jq -e --arg url "$PUBLIC_URL" --arg registry "$REGISTRY" '
+  .application == "nextradefinx" and .oci_registry == $registry and
   .schema == "izakhono.runtime-binding/v1" and .logical_node_id == "NODE01" and
   .identity_type == "software-runtime" and .ownership == "izakhono-owned" and
   .runtime_host_is_separate == true and
