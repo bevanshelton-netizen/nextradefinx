@@ -1,0 +1,38 @@
+name: NexTradeFinX Cutover Validation
+on:
+  pull_request:
+    paths:
+      - "scripts/izakhono/production-cutover.sh"
+      - ".github/workflows/nextradefinx-cutover-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/izakhono/production-cutover.sh"
+      - ".github/workflows/nextradefinx-cutover-validation.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n scripts/izakhono/production-cutover.sh
+      - name: Confirm missing runtime evidence fails closed
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s\n' '{"identity_type":"software-runtime","ownership":"izakhono-owned","production_claim":"NOT_YET_PUBLIC","public_url":"https://trade.example"}' > "$tmp/contract.json"
+          set +e
+          output="$(env -i PATH="$PATH" bash scripts/izakhono/production-cutover.sh \
+            --revision 0123456789abcdef0123456789abcdef01234567 \
+            --public-url https://trade.example \
+            --state-root "$tmp" \
+            --release-contract "$tmp/contract.json" 2>&1)"
+          code=$?
+          set -e
+          printf '%s\n' "$output"
+          test "$code" -eq 10
+          grep -q "release contract and runtime binding are required" <<< "$output"
