@@ -25,7 +25,7 @@ jobs:
         run: npm test
       - name: Production build
         run: npm run build
-      - name: Build IZAKHONO-owned container image
+      - name: Build container image for CI validation only
         run: docker build --pull -f Dockerfile -t nextradefinx:ci .
       - name: Verify IZAKHONO App Fabric metadata
         run: jq -e '.slug == "nextradefinx" and .container_port == 3000 and .health_path == "/api/status" and .infrastructure.policy == "owned-first-externally-reversible" and .infrastructure.status_label == "NOT YET PUBLIC"' .izakhono.json
@@ -44,12 +44,18 @@ jobs:
           {
             "schema": "izakhono.release/v1",
             "product": "NexTradeFinX",
-            "target": "IZAKHONO NODE",
+            "target": "NODE01 software runtime identity",
+            "execution_environment": "separate IZAKHONO-approved runtime host required",
             "source": "IZAKHONO CODE",
-            "deployment": "IZAKHONO BUILDER -> IZAKHONO NODE / CONTROL",
+            "deployment": "NOT EXECUTED - IZAKHONO BUILDER release handoff pending",
             "revision": "${GITHUB_SHA}",
             "branch": "${GITHUB_REF_NAME}",
-            "status": "deploy_ready",
+            "status": "ci_package_validated",
+            "runtime_binding": "NOT PROVIDED",
+            "oci_registry_push": false,
+            "deployment_executed": false,
+            "acceptance": "PENDING",
+            "promotion": "PENDING",
             "public_live": false,
             "health": "/api/status",
             "simulation": true,
@@ -57,6 +63,9 @@ jobs:
             "created_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
+      - name: Verify release manifest is not a deployment claim
+        run: |
+          jq -e '.target == "NODE01 software runtime identity" and .status == "ci_package_validated" and .runtime_binding == "NOT PROVIDED" and .oci_registry_push == false and .deployment_executed == false and .acceptance == "PENDING" and .promotion == "PENDING" and .public_live == false and .live_execution == false' release/izakhono-release.json
       - name: Package owned release
         run: tar -czf "$RUNNER_TEMP/nextradefinx-owned-release.tar.gz" --exclude=.git --exclude=node_modules --exclude=.next .
       - name: Upload owned release
